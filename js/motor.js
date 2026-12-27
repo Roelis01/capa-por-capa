@@ -1,0 +1,285 @@
+// Reglas del negocio, sin pantalla. El tiempo solo corre cuando se llama a avanzar().
+{
+const D = typeof module !== 'undefined' ? require('./datos.js') : self.DATOS;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), r5 = x => Math.max(5, Math.round(x / 5) * 5), num = (x, a, b, d = a) => Number.isFinite(x) ? cl(x, a, b) : d;
+const NORMAL = { capa:.2, vel:1, par:2, rel:15, sop:false, temp:0, pos:'acostada' };
+
+class Taller {
+  constructor(g, semilla) { this.ev = []; this.s = Taller.limpiar(g) || Taller.nuevo(semilla); }
+  static nuevo(semilla = (Date.now() ^ Math.random() * 1e9) >>> 0) {
+    const s = { v:1, rnd:semilla >>> 0 || 1, dia:1, min:7 * 60, dinero:D.inicio, deuda:D.deuda, fama:2.5, atraso:0, remates:0, nivel:'auto', armada:false,
+      maq:[Taller.maquina(1, true)], rollos:[{ id:1, mat:'pla', col:0, g:420, hum:.62, marca:'usado' }], idn:2, cosas:{ alcohol:2 }, stock:[], precios:{}, socio:{}, basura:0,
+      pend:[], encargos:[], salida:[], cola:0, cuaderno:{}, avisos:[], vend:{}, libro:[], clima:[], mini:{ dia:0, hoy:0, mejor:0 }, emp:{}, cobrar:[], resurte:[], publi:null, moda:null, evento:null, evDia:3, consejo:null, vistos:{}, guia:{}, casos:[], perfil:null, fin:false };
+    const t = Object.create(Taller.prototype); t.s = s; t.ev = []; for (let i = 0; i < 10; i++) t.climaNuevo(); return s;
+  }
+  static maquina(id, floja, multi) { return { id, n:multi ? 'Colibrí Color' : 'Colibrí Mini', multi:!!multi, floja:!!floja, sucia:.12, boq:.12, usos:0, h:0, trabajo:null, listo:null, falla:null }; }
+  // Mismo material, color y calidad: se suman. La humedad queda promediada según los gramos
+  static igual(L, r) { return L.find(x => x.mat === r.mat && x.col === r.col && (x.marca === 'barato') === (r.marca === 'barato')); }
+  static suma(k, r) { k.hum = (k.hum * k.g + r.hum * r.g) / (k.g + r.g); k.g += r.g; if (k.marca !== 'barato') k.marca = 'bueno'; }
+  static limpiar(g) {
+    if (!g || g.v !== 1 || !Array.isArray(g.maq) || !g.maq.length || !Array.isArray(g.stock)) return null; const f = Taller.nuevo(1), s = { ...f, ...g };
+    for (const k of ['dinero','deuda','fama','min','dia','rnd']) if (!Number.isFinite(s[k])) return null;
+    for (const k of ['cosas','precios','socio','cuaderno','vend','guia','mini','emp','vistos']) if (!s[k] || typeof s[k] !== 'object') s[k] = f[k];
+    s.mini = { ...f.mini, ...s.mini };
+    for (const k of ['rollos','pend','encargos','cobrar','resurte','salida','avisos','libro','clima','casos']) if (!Array.isArray(s[k])) s[k] = f[k];
+    s.stock = s.stock.filter(x => x && D.pieza(x.id) && x.n > 0); s.rollos = s.rollos.filter(r => r && D.mats[r.mat] && r.g > 0);
+    // Partidas de antes: junta los rollos repetidos y corrige a quién apunta cada trabajo
+    const era = {}; for (const r of s.rollos.splice(0)) { const k = Taller.igual(s.rollos, r); if (k) { Taller.suma(k, r); era[r.id] = k.id; } else s.rollos.push(r); }
+    const va = o => { if (o && era[o.rollo]) o.rollo = era[o.rollo]; if (o && o.rollos) for (const x of o.rollos) if (era[x[0]]) x[0] = era[x[0]]; }; va(s.secando); for (const q of s.maq) { va(q.trabajo); va(q.falla); va(q.listo); } return s;
+  }
+  rnd() { let t = this.s.rnd = (this.s.rnd + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  climaNuevo() { const r = this.rnd(), c = r < .56 ? 'sol' : r < .78 ? 'nubes' : 'lluvia'; this.s.clima.push({ c, dice:this.rnd() < .8 ? c : ['sol','nubes','lluvia'][Math.floor(this.rnd() * 3)] }); }
+  get dsem() { return (this.s.dia - 1) % 7; }
+  get semana() { return Math.ceil(this.s.dia / 7); }
+  enc(id) { // un encargo de persona o de empresa, con la misma forma
+    const e = D.encargos.find(x => x.id === id); if (e) return e; const E = D.empresas.find(x => 'e-' + x.id === id), o = this.s.encargos.find(x => x.id === id) || {}; return E && { id, de:E.n, cara:E.cara, pieza:o.pieza || E.pieza, n:o.n || E.cant, need:{ cal:E.cal || 55 }, lec:o.credito ? 'credito' : 'volumen', pide:`${o.n} piezas para ${E.n}.`, bien:E.bien, mal:'No es lo que acordamos. Así no te las puedo recibir.', emp:E };
+  }
+  cabe(id, q) { const c = D.pieza(id).cabe; return q && q.multi ? Math.ceil(c * 1.8) : c; }
+  climaDe(k = 0) { while (this.s.clima.length <= this.s.dia - 1 + k) this.climaNuevo(); return this.s.clima[this.s.dia - 1 + k]; }
+  sabe(k) { return !!this.s.cuaderno[k]; }
+  anotar(k) { const c = this.s.cuaderno, nuevo = !c[k]; if (nuevo) { c[k] = { dia:this.s.dia, n:1 }; this.ev.push({ t:'apunte', k }); } else c[k].n++; return nuevo; }
+  mover(cat, x, que, dia = this.s.dia) { // junta los movimientos iguales del mismo día
+    const L = this.s.libro; x = Math.round(x); this.s.dinero += x; let i = L.length - 1; while (i >= 0 && L[i][0] >= dia && !(L[i][0] === dia && L[i][1] === cat && L[i][3] === (que || ''))) i--; if (i >= 0 && L[i][0] === dia) L[i][2] += x; else L.push([dia, cat, x, que || '']); if (L.length > 700) L.splice(0, 100); }
+  suma(desde, hasta, cat) { return this.s.libro.reduce((a, l) => a + (l[0] >= desde && l[0] <= hasta && (!cat || l[1] === cat) ? l[2] : 0), 0); }
+  famaMas(x) { if (x > 0) x *= cl((5.2 - this.s.fama) / 2.4, .15, 1); this.s.fama = cl(this.s.fama + x, 0, 5); } // cuanto más conocido eres, más cuesta subir
+
+  // ---- tiempo ----
+  puede(m) { return this.s.min + m <= D.tope; }
+  avanzar(m) {
+    const s = this.s; s.min += m;
+    for (const q of s.maq) { const j = q.trabajo; if (j && j.modo === 'secar') { j.falta -= m; if (j.falta <= 0) { const r = s.rollos.find(x => x.id === j.rollo); if (r) r.hum = .06; q.trabajo = null; this.ev.push({ t:'seco', maq:q.id }); } }
+      else if (j) { let u = m; if (j.pausa) { const z = Math.min(j.pausa, u); j.pausa -= z; u -= z; } j.va += u; if (j.va >= j.dura * (j.corta || 1)) this.terminar(q); } }
+    if (s.secando) { s.secando.falta -= m; if (s.secando.falta <= 0) { const r = s.rollos.find(x => x.id === s.secando.rollo); if (r) r.hum = .06; s.secando = null; this.ev.push({ t:'seco' }); } }
+  }
+  dormir() {
+    const s = this.s, hasta = 24 * 60 + D.dormir - s.min; this.avanzar(hasta); s.min = D.dormir; const llueve = this.climaDe().c === 'lluvia'; const cierre = s.dia; s.dia++; this.climaNuevo();
+    for (const r of s.rollos) r.hum = cl(r.hum + (s.cosas.caja ? .006 : llueve ? .075 : .035) * D.mats[r.mat].hum, 0, 1);
+    for (const k in s.vend) { s.vend[k] *= .9; if (s.vend[k] < .1) delete s.vend[k]; }
+    for (const e of s.encargos.slice()) if (s.dia > e.vence) this.vencido(e);
+    s.pend = s.pend.filter(p => { if (s.dia <= p.hasta) return true; this.ev.push({ t:'seFue', id:p.id }); return false; });
+    this.amanece();
+    if (D.agenda.includes(s.dia) || s.dia > 26 && s.dia % 3 === 0) this.nuevoEncargo();
+    if (s.mini.reto && s.dia > s.mini.reto.hasta) s.mini.reto = null; if (s.dia > 7 && s.dia % 7 === 3) { s.mini.reto = { n:Math.max(15, Math.round(s.mini.mejor * .9)), hasta:s.dia + 2, paga:100 }; this.ev.push({ t:'reto' }); }
+    if (s.dia === 8) this.ev.push({ t:'maestra', k:'adios' });
+    if (cierre % 7 === 0) this.cobros(cierre); if (cierre === 28) { s.fin = true; this.ev.push({ t:'mes' }); }
+  }
+  // Fin de semana: casa y abono. Si no alcanza, primero se atrasa el abono y luego se remata.
+  cobros(cierre) {
+    const s = this.s, w = { t:'semana', n:cierre / 7, antes:s.dinero, casa:D.casa, abono:Math.min(D.abono, s.deuda), pasos:[] };
+    this.mover('casa', -D.casa, 'Gastos de la casa', cierre);
+    if (s.dinero >= w.abono) { this.mover('deuda', -w.abono, 'Abono de la impresora', cierre); s.deuda -= w.abono; s.atraso = 0; } else if (w.abono) { s.atraso++; const x = Math.round(D.abono * .15); s.deuda += x; w.abono = 0; w.pasos.push(`No alcanzó para el abono. Tu deuda subió $${x}.`); }
+    if (s.dinero < 0) { let x = 0, n = 0; for (const p of s.stock) if (!p.enc) { x += p.n * (D.piezas[p.id] ? D.piezas[p.id].ref : 10) * .4 * (p.q / 80); n += p.n; } x = Math.round(x); if (x > 0) { s.stock = s.stock.filter(p => p.enc); this.mover('remate', x, 'Remate de piezas', cierre); w.pasos.push(`Remataste ${n} piezas en $${x} para completar la casa.`); } }
+    if (s.dinero < 0 && s.maq.length > 1) { const q = s.maq.pop(), x = q.multi ? 7000 : 2000; this.mover('remate', x, 'Venta de una impresora', cierre); w.pasos.push(`Vendiste tu ${q.n} en $${x.toLocaleString('es-MX')}.`); }
+    if (s.dinero < 0) { s.remates++; this.mover('remate', 1900, 'Venta de la impresora', cierre); s.deuda += 1500; const id = s.maq[0].id; s.maq = [Taller.maquina(id, false)]; s.maq[0].sucia = .3; s.maq[0].boq = .35; w.pasos.push('Vendiste tu impresora en $1,900. Tu primo te prestó otra, más gastada, y le debes $1,500.'); }
+    if (s.dinero < 0) { const x = Math.ceil(-s.dinero / 50) * 50 + 100; s.deuda += x; this.mover('prestamo', x, 'Préstamo familiar', cierre); w.pasos.push(`Tu familia te prestó $${x} para la comida.`); }
+    w.queda = s.dinero; w.deuda = s.deuda; this.ev.push(w);
+  }
+  devolver(o) { if (!o.ant) return; const x = Math.min(o.ant, Math.max(0, this.s.dinero)); if (x) this.mover('encargos', -x, 'Devolviste el anticipo'); if (o.ant > x) { this.s.deuda += o.ant - x; this.ev.push({ t:'fiado', x:o.ant - x }); } } // si no alcanza, lo que falta se suma a la deuda
+  abonar(x) { x = Math.min(x, this.s.deuda, Math.floor(this.s.dinero)); if (x <= 0) return 0; this.mover('deuda', -x, 'Abono extra'); this.s.deuda -= x; return x; }
+
+  // ---- imprimir ----
+  receta(id, mat, aj) { // de cualquier nivel a ajustes completos
+    const p = D.pieza(id), m = D.mats[mat], a = { ...NORMAL, sop:!!p.sop, temp:m.t[1], ...aj }; if (mat === 'tpu' && (!aj || aj.vel == null)) a.vel = .5; if (p.carga && (!aj || !aj.par)) { a.par = 4; a.rel = 40; } if (!a.temp) a.temp = m.t[1]; if (D.depie.includes(id)) a.pos = 'acostada'; if (mat === 'tpu') a.multi = false; return a;
+  }
+  calcula(id, mat, aj, n = 1) {
+    const p = D.pieza(id), a = this.receta(id, mat, aj), cam = a.multi ? (.2 / a.capa) * (a.pos === 'parada' ? 1.6 : 1) : 0, pg = 1 + 38 * cam, ph = .12 + 1.7 * cam, // más capas, más cambios de color
+      sop = a.sop ? (p.sop ? .16 : .1) : 0;
+    const g = p.g * (1 + .12 * (a.par - 2) + .9 * (a.rel - 15) / 100) * (1 + sop), h = p.h * (.2 / a.capa) ** .8 * (.35 + .65 / a.vel) * (1 + .1 * (a.par - 2) + .55 * (a.rel - 15) / 100) * (1 + sop) * (a.pos === 'parada' ? 1.15 : 1);
+    const cal = cl(78 + (.2 - a.capa) * 130 * (.5 + p.det) - (a.vel > 1.5 ? 15 : a.vel > 1.1 ? 5 : a.vel < 1 ? -5 : 0) - Math.max(0, Math.abs(a.temp - D.mats[mat].t[1]) - 6) * .6 - (mat === 'pla' ? 0 : 4), 10, 100);
+    const res = cl((20 + 11 * (a.par - 1) + a.rel * .7) * (a.pos === 'parada' ? .55 : 1) * D.mats[mat].res, 5, 100);
+    // pg y ph son fijos por cama (calentar, purgar y cambiar de color): entre más piezas, menos le toca a cada una
+    const costo = (g + pg / n) * D.mats[mat].kg / 1000 + (h + ph / n) * 2.3; // material más luz y desgaste, estimado
+    return { a, g:g * n + pg, h:h * n + ph, cal, res, costo:costo * 1.08, g1:g + pg / n, h1:h + ph / n };
+  }
+  // Un pedido completo, repartido en camas llenas
+  pedido(id, n, mat = 'pla', q) { const m = this.cabe(id, q), c = this.calcula(id, mat, null, m), f = n % m, u = f ? this.calcula(id, mat, null, f) : null, k = Math.floor(n / m); return { h:c.h * k + (u ? u.h : 0), g:c.g * k + (u ? u.g : 0), costo:c.costo * m * k + (u ? u.costo * f : 0) }; }
+  senal(id, mat, aj, precio, n = this.cabe(id)) { const c = this.calcula(id, mat, aj, n), gana = precio - c.costo, ph = gana / c.h1; return { gana, ph, k:gana <= 0 ? 'mal' : ph < 6 ? 'apenas' : 'bien' }; }
+  riesgos(q, r, id, a, n) {
+    const p = D.pieza(id), m = D.mats[r.mat], x = {}; if (q.floja) x.floja = .85;
+    if (p.sop && !a.sop) x.soportes = .92; x.sucia = cl((q.sucia - .32) * 1.05, 0, .9); x.humedad = cl((r.hum - .34) * 1.5 * Math.min(1.2, m.hum), 0, .95); x.tapada = cl((q.boq - .4) * 1.15, 0, .9);
+    const alta = a.temp - m.t[1], falta = (a.vel - 1) * 24 - Math.max(0, alta); x.temperatura = cl((alta - 7 - (a.vel > 1 ? 8 : 0)) / 14, 0, .95); x.velocidad = cl((r.mat === 'tpu' && a.vel > .6 ? .75 : 0) + (a.vel > 1 ? falta / 24 * .32 : 0) + 0, 0, .9); x.fria = cl((-alta - 6 + (a.vel > 1 ? 4 : 0)) / 12, 0, .9); if (alta >= 0) x.fria = 0; return x;
+  }
+  // Rollos para imprimir a varios colores: el elegido y hasta tres más del mismo material
+  usos(id) { return this.s.maq.map(q => q.trabajo).filter(j => j && (j.rollo === id || (j.rollos || []).some(y => y[0] === id))); }
+  carretes(r) { return Math.ceil(r.g / 1000); } // 1,420 g son dos rollos de verdad: dos impresoras pueden usarlos a la vez
+  enUso(id) { const s = this.s, r = s.rollos.find(x => x.id === id), U = this.usos(id); return !!r && (!!(s.secando && s.secando.rollo === id) || U.some(j => j.modo) || U.length >= this.carretes(r)); }
+  quedan(r) { let g = r.g; for (const j of this.usos(r.id)) if (!j.modo) for (const [id, p] of j.rollos || [[j.rollo, 1]]) if (id === r.id) g -= j.g * p; return Math.max(0, g); } // lo que no está apartado por una impresión
+  lleno() { return this.s.rollos.reduce((a, r) => a + this.carretes(r), 0) >= 8; }
+  guardaRollo(r) { const k = Taller.igual(this.s.rollos, r); if (k) { Taller.suma(k, r); return k; } r = { id:this.s.idn++, ...r }; this.s.rollos.push(r); return r; }
+  colores(id) { const r = this.s.rollos.find(x => x.id === id); if (!r) return []; const L = [r]; for (const x of this.s.rollos) if (L.length < 4 && x.mat === r.mat && !this.enUso(x.id) && !L.some(y => y.col === x.col)) L.push(x); return L; }
+  reparto(id, multi) { const L = multi ? this.colores(id) : this.s.rollos.filter(x => x.id === id), k = L.length - 1; return L.map((r, i) => [r.id, i ? .2 : 1 - .2 * k, r.col]); }
+  falta(id, g, multi) { // '' si alcanza
+    const r = this.s.rollos.find(x => x.id === id); if (!r) return 'No tienes ese rollo'; if (multi && r.mat === 'tpu') return 'El TPU no pasa por el cambiador de colores'; const L = this.reparto(id, multi); if (multi && L.length < 2) return `Necesitas otro rollo de ${D.mats[r.mat].n} de distinto color`;
+    for (const [k, p, c] of L) { const x = this.s.rollos.find(y => y.id === k), f = g * p - this.quedan(x); if (f > 0) return `Faltan ${Math.ceil(f)} g ${multi ? `del rollo ${D.colores[c][0].toLowerCase()}` : 'de ese rollo'}`; } return ''; }
+  libre(q) { return !q.trabajo && !q.listo && !q.falla; }
+  imprimir(maq, id, rollo, aj, n, enc) {
+    const s = this.s, q = s.maq.find(x => x.id === maq), r = s.rollos.find(x => x.id === rollo), p = D.pieza(id); if (!q || !r || !this.libre(q)) return 'La impresora está ocupada'; if (!this.puede(15)) return 'Ya es muy tarde';
+    n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); if (!q.multi && aj) aj = { ...aj, multi:false }; const c = this.calcula(id, r.mat, aj, n); if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (aj && aj.multi && r.mat === 'tpu') return this.falta(r.id, c.g, true); const no = this.falta(r.id, c.g, c.a.multi); if (no) return no; const R = this.reparto(r.id, c.a.multi);
+    let causa = null; const x = this.riesgos(q, r, id, c.a, n); for (const k of ['floja','soportes','humedad','temperatura','fria','velocidad','sucia','tapada']) if (x[k] && this.rnd() < x[k]) { causa = k; break; }
+    const corta = causa && D.fallas[causa].tipo === 'perdida' ? ({ floja:.12, sucia:.25, soportes:.45 })[causa] + this.rnd() * .3 : 0;
+    q.trabajo = { id, n, a:c.a, rollo:r.id, rollos:c.a.multi ? R.map(x => [x[0], x[1]]) : null, cols:c.a.multi ? R.map(x => x[2]) : null, mat:r.mat, col:r.col, dura:c.h * 60, va:0, causa, corta, cal:c.cal, res:c.res, g:c.g, enc:enc || null }; this.avanzar(15); return '';
+  }
+  cancelar(maq) { const q = this.s.maq.find(x => x.id === maq), j = q && q.trabajo; if (!j) return; if (j.modo !== 'secar') { const g = j.g * cl(j.va / j.dura, .03, 1); this.gasta(j, g); this.s.basura += g; } q.trabajo = null; }
+  gasta(j, g) { for (const [id, p] of j.rollos || [[j.rollo, 1]]) { const r = this.s.rollos.find(x => x.id === id); if (r) { r.g = Math.max(0, r.g - g * p); if (r.g < 4) this.s.rollos = this.s.rollos.filter(x => x !== r); } } }
+  terminar(q) {
+    const j = q.trabajo, s = this.s; q.trabajo = null; q.usos++; q.h += j.dura / 60; const tipo = j.causa && D.fallas[j.causa].tipo, vivas = tipo !== 'perdida' ? (j.causa ? 0 : j.n) : j.causa === 'sucia' ? Math.floor(j.n * this.rnd() * .5) : 0, f = tipo === 'perdida' ? (vivas + (j.n - vivas) * j.corta) / j.n : 1; const r = s.rollos.find(x => x.id === j.rollo); this.gasta(j, j.g * f); // las que se salvan sí gastaron todo su material
+    q.sucia = cl(q.sucia + .055 + this.rnd() * .045, 0, 1); q.boq = cl(q.boq + j.g * f / 100 * (r && r.marca === 'barato' ? .075 : .026), 0, 1);
+    if (!j.causa) { q.listo = { id:j.id, n:j.n, mal:0, cal:cl(Math.round(j.cal + this.rnd() * 6 - 3), 5, 100), res:Math.round(j.res), mat:j.mat, col:j.col, enc:j.enc, sop:j.a.sop, pos:j.a.pos, multi:!!j.a.multi, cols:j.cols, rollo:j.rollo }; if (j.a.multi && j.n < 3 && D.pieza(j.id).cabe > 2) this.anotar('purga'); this.ev.push({ t:'listo', maq:q.id }); return; }
+    if (tipo === 'perdida') s.basura += j.g * j.corta * (1 - vivas / j.n);
+    q.falla = { id:j.id, n:j.n, causa:j.causa, a:j.a, mat:j.mat, col:j.col, rollo:j.rollo, multi:!!j.a.multi, cols:j.cols, vivas, feas:tipo === 'mala' ? j.n : 0, cal:Math.round(tipo === 'mala' ? j.cal * .45 : j.cal), res:Math.round(j.res * (tipo === 'mala' ? .7 : 1)), enc:j.enc, pistas:{}, intentos:0 }; this.ev.push({ t:'falla', maq:q.id });
+  }
+  guardar(o, n, cal, enc) { if (!n) return; const e = enc && this.s.encargos.find(x => x.id === enc), k = this.s.stock.find(x => x.id === o.id && x.mat === o.mat && x.col === o.col && !!x.multi === !!o.multi && String(x.cols || '') === String(o.cols || '') && (x.enc || null) === (e ? enc : null) && Math.abs(x.q - cal) < 9 && Math.abs(x.res - o.res) < 6); if (k) { k.q = Math.round((k.q * k.n + cal * n) / (k.n + n)); k.res = Math.min(k.res, o.res); k.n += n; } else this.s.stock.push({ id:o.id, n, q:cal, res:o.res, mat:o.mat, col:o.col, multi:!!o.multi, cols:o.cols || null, enc:e ? enc : null }); }
+  recoger(maq) { const q = this.s.maq.find(x => x.id === maq), o = q && q.listo; if (!o) return null; q.listo = null; this.guardar(o, o.n, o.cal, o.enc); this.sobras(); this.avanzar(10 + (o.sop ? 5 * o.n : 0)); return o; }
+
+  // ---- detective ----
+  pista(maq, k) {
+    const q = this.s.maq.find(x => x.id === maq), f = q && q.falla; if (!f || f.pistas[k]) return f && f.pistas[k]; const r = this.s.rollos.find(x => x.id === f.rollo) || { hum:0 }, m = D.mats[f.mat], P = D.pieza(f.id); let t, señal = false;
+    if (k === 'salida') { if (f.causa === 'humedad' || r.hum > .5) { t = 'Truena bajito y suelta vaporcito. Sale con burbujas.'; señal = true; } else if (f.causa === 'tapada' || q.boq > .62) { t = 'Sale un hilo delgado que se enrosca hacia un lado.'; señal = true; } else t = 'Sale parejo y derecho, sin ruido.'; }
+    if (k === 'tocar') { señal = q.floja; t = q.floja ? 'Una esquina se mueve. Los tornillos no están apretados.' : 'Firme. No se mueve nada.'; }
+    if (k === 'luz') { señal = f.causa === 'sucia' || q.sucia > .55; t = señal ? 'Se ven huellas de dedos y una mancha brillosa.' : 'Se ve mate y pareja. Está limpia.'; }
+    if (k === 'perfil') { const d = f.a.temp - m.t[1]; const v = f.a.vel > 1 || f.mat === 'tpu' && f.a.vel > .6; señal = d > 7 || d < -8 || v; t = `Temperatura: ${f.a.temp} °C. Para ${m.n} se recomiendan unos ${m.t[1]} °C. Velocidad: ${Math.round(f.a.vel * 100)}%${f.mat === 'tpu' ? ', y el TPU va al 50%' : ', y lo normal es 100%'}.`; }
+    if (k === 'abajo') { señal = f.causa === 'soportes'; t = señal ? 'Lo que iba en el aire no tenía nada debajo y se colgó.' : P.sop ? 'Los soportes están en su lugar.' : 'Esta pieza no tiene partes en el aire.'; }
+    f.pistas[k] = { t, s:señal }; this.avanzar(D.pistas[k].m); return f.pistas[k];
+  }
+  arreglar(maq, k) {
+    const s = this.s, q = s.maq.find(x => x.id === maq), f = q && q.falla, A = D.arreglos[k]; if (!f) return null; if (A.usa && !(s.cosas[A.usa] > 0)) return { falta:A.usa }; const X = D.fallas[f.causa], bien = X.arreglo === k || X.tambien === k; f.intentos++;
+    this.guardar(f, f.vivas, f.cal, f.enc); this.guardar({ ...f }, f.feas, f.cal, f.enc); this.sobras(); f.vivas = f.feas = 0;
+    q.falla = null; this.aplica(q, k, f.rollo, bien || k !== 'secar'); if (bien) { this.anotar(f.causa); s.casos.push([s.dia, f.causa, 1]); } else { s.casos.push([s.dia, f.causa, 0]); }
+    return { bien, causa:f.causa, intentos:f.intentos };
+  }
+  aplica(q, k, rollo, hacer = true) {
+    const s = this.s; if (k === 'limpiar') { s.cosas.alcohol--; q.sucia = .05; } if (k === 'apretar') q.floja = false; if (k === 'destapar') q.boq = Math.min(q.boq, .18); if (k === 'secar' && hacer) return this.secar(rollo, q.id); this.avanzar(D.arreglos[k].m); return '';
+  }
+  secar(rollo, maq) { const s = this.s, r = s.rollos.find(x => x.id === rollo); if (!r) return 'Ese rollo ya se acabó'; if (this.enUso(rollo) || this.usos(rollo).length) return 'Ese rollo está en uso'; if (s.cosas.secador) { if (s.secando) return 'El secador está ocupado'; s.secando = { rollo, falta:480 }; } else { const q = s.maq.find(x => x.id === maq && this.libre(x)); if (!q) return 'La impresora está ocupada'; q.trabajo = { modo:'secar', rollo, falta:720, dura:720 }; } this.avanzar(5); return ''; }
+  cuidar(maq, k) { const s = this.s, q = s.maq.find(x => x.id === maq); if (!this.libre(q)) return 'La impresora está ocupada'; if (!this.puede(D.arreglos[k].m)) return 'Ya es muy tarde'; if (k === 'limpiar' && !(s.cosas.alcohol > 0)) return 'Te falta alcohol'; this.aplica(q, k); return ''; }
+  // El cuaderno avisa de lo que ya aprendiste
+  consejos(q, r, id, a) { const x = this.riesgos(q, r, id, a, 1), o = []; const di = (k, t) => { if (x[k] > .18 && this.sabe(k)) o.push({ k, t }); };
+    di('floja', 'La cama sigue floja.'); di('humedad', 'Ese rollo lleva días abierto. Puede estar húmedo.'); di('sucia', 'La cama ya tiene huellas.'); di('tapada', 'La boquilla lleva mucho material encima.'); di('soportes', 'Esta pieza lleva partes en el aire.'); di('temperatura', 'Está más caliente de lo recomendado.'); di('fria', 'Está más fría de lo recomendado.'); di('velocidad', 'Vas muy rápido para esa temperatura.'); return o; }
+
+  // ---- compras ----
+  comprar(k) { const T = D.tienda[k], s = this.s; if (T.solo && s.cosas[k]) return 'Ya lo tienes'; if (s.dinero < T.p) return 'No te alcanza'; if ((k === 'impresora' || k === 'multi') && s.maq.length >= 3) return 'Ya no cabe otra en tu cuarto'; this.mover(k === 'impresora' || k === 'multi' ? 'maquina' : 'equipo', -T.p, T.n);
+    if (k === 'impresora' || k === 'multi') s.maq.push(Taller.maquina(s.idn++, false, k === 'multi')); else if (k === 'boquilla') { const q = s.maq.reduce((a, b) => a.boq > b.boq ? a : b); q.boq = .02; } else s.cosas[k] = (s.cosas[k] || 0) + T.u || 1; return ''; }
+  precioRollo(mat, barato) { return Math.round(D.mats[mat].kg * (barato ? .68 : 1) / 10) * 10; }
+  rollo(mat, col, barato) { const s = this.s, p = this.precioRollo(mat, barato); if (s.dinero < p) return 'No te alcanza'; if (this.lleno()) return 'Ya no tienes dónde guardar rollos'; this.mover('material', -p, 'Rollo de ' + D.mats[mat].n); this.guardaRollo({ mat, col, g:1000, hum:barato ? .3 : .06, marca:barato ? 'barato' : 'bueno' }); return ''; }
+  membresia(id) { const p = D.piezas[id]; if (this.s.dinero < p.cuota) return 'No te alcanza'; this.mover('licencia', -p.cuota, 'Membresía del autor'); this.s.socio[id] = this.s.dia + 30; return ''; }
+  permiso(id) { const p = D.piezas[id]; return !p || p.lic === 'libre' || p.lic === 'socio' && this.s.socio[id] >= this.s.dia; }
+
+  // ---- encargos ----
+  nuevoEncargo() { const s = this.s, ya = new Set([...s.pend, ...s.encargos].map(x => x.id)); let i = s.cola; const n = D.encargos.length; for (let k = 0; k < n && ya.has(D.encargos[i % n].id); k++) i++; const e = D.encargos[i % n]; if (ya.has(e.id)) return; s.cola = i + 1; s.pend.push({ id:e.id, hasta:s.dia + 2, preg:[] }); this.ev.push({ t:'encargo', id:e.id }); }
+  preguntar(id, i) { const p = this.s.pend.find(x => x.id === id); if (!p || p.preg.includes(i)) return; p.preg.push(i); this.avanzar(5); }
+  sugerido(id) { const e = D.encargos.find(x => x.id === id); if (!e.pieza) return r5(e.max * .6); const mat = e.need.mat ? e.need.mat[0] : 'pla', c = this.pedido(e.pieza, e.n, mat); return r5(c.costo * 1.9 + c.h * 4 + 30); }
+  cotizar(id, precio) {
+    const s = this.s, p = s.pend.find(x => x.id === id), e = D.encargos.find(x => x.id === id); if (!p) return null; this.avanzar(5); const tope = e.max * (.9 + s.fama * .04);
+    if (precio > tope) { p.no = (p.no || 0) + 1; if (p.no > 1 || precio > tope * 1.6) { s.pend = s.pend.filter(x => x !== p); return { ok:false, fin:true }; } return { ok:false }; }
+    s.pend = s.pend.filter(x => x !== p); const o = { id, precio, vence:s.dia + e.dias, sabe:p.preg.map(i => e.preg[i][2]).filter(Boolean), ant:0 }; if (o.sabe.includes('anticipo')) { o.ant = r5(precio / 3); this.mover('encargos', o.ant, 'Anticipo de ' + e.de); } s.encargos.push(o); return { ok:true, o };
+  }
+  rechazar(id, motivo) { const s = this.s, e = D.encargos.find(x => x.id === id); s.pend = s.pend.filter(x => x.id !== id); this.avanzar(5); if (e.no && e.no === motivo) { this.famaMas(.3); this.anotar(e.lec); return { bien:true, txt:e.bien, lec:e.lec }; } return { bien:false }; }
+  listoPara(o) { const e = this.enc(o.id); if (!e.pieza) return { hay:1, de:1 }; return { hay:this.s.stock.filter(x => x.id === e.pieza).reduce((a, x) => a + x.n, 0), de:e.n }; }
+  entregar(id) {
+    const s = this.s, o = s.encargos.find(x => x.id === id), e = this.enc(id), L = this.listoPara(o); if (L.hay < L.de) return null; this.avanzar(30); let falla = null, cal = 80, res = 99, mats = new Set();
+    if (e.pieza) { let falta = e.n; const N0 = e.need || {}, va = k => (!N0.mat || N0.mat.includes(k.mat)) && k.res >= (N0.res || 0) && k.q >= (N0.cal || 35); for (const k of s.stock.filter(x => x.id === e.pieza).sort((a, b) => va(b) - va(a) || b.q - a.q)) { // primero las que cumplen lo que pidió
+      const u = Math.min(falta, k.n); if (!u) break; k.n -= u; falta -= u; cal = Math.min(cal, k.q); res = Math.min(res, k.res); mats.add(k.mat); } s.stock = s.stock.filter(x => x.n > 0);
+      const N = e.need || {}; if (N.mat && [...mats].some(m => !N.mat.includes(m))) falla = 'mat'; else if (N.medir && !o.sabe.includes('medir')) falla = 'medir'; else if (N.res && res < N.res) falla = 'res'; else if (cal < (N.cal || 35)) falla = 'cal'; } else falla = 'no';
+    s.encargos = s.encargos.filter(x => x !== o); this.sobras(); const lec = falla === 'medir' ? 'medidas' : falla === 'res' ? 'capas' : e.lec, resto = o.precio - o.ant;
+    if (!falla && e.emp) { const E = s.emp[e.emp.id] ||= {}; E.cliente = true; E.trato = { n:o.n, precio:o.precio, pieza:e.pieza, credito:o.credito }; E.sig = s.dia + 7 + Math.floor(this.rnd() * 5); this.famaMas(.25); this.anotar(e.lec); if (o.credito) { s.cobrar.push({ de:e.de, x:resto, dia:s.dia + o.credito }); return { bien:true, paga:0, luego:resto, dia:s.dia + o.credito, txt:e.bien, lec:e.lec }; } this.mover('empresas', resto, e.de); return { bien:true, paga:resto, txt:e.bien, lec:e.lec }; }
+    if (!falla) { this.mover('encargos', resto, e.de); this.famaMas(.35); this.anotar(e.lec); return { bien:true, paga:resto, txt:e.bien, lec:e.lec }; }
+    if (falla === 'cal') { const paga = Math.round(resto * .5); this.mover('encargos', paga, e.de); this.famaMas(-.2); return { bien:false, paga, txt:'Funciona, pero se ve muy fea. Te doy la mitad.', falla }; }
+    this.devolver(o); this.famaMas(-.45); this.anotar(lec); return { bien:false, paga:0, txt:e.mal, lec, falla };
+  }
+  sobras() { // lo apartado de un pedido que ya no existe vuelve a la venta
+    const s = this.s, a = new Set(s.encargos.map(o => this.enc(o.id).pieza)); for (const k in s.emp) if (s.emp[k].cliente) a.add(D.empresas.find(e => e.id === k).pieza); for (const k of s.stock) if (k.enc && !s.encargos.some(o => o.id === k.enc)) k.enc = null;
+    this.s.stock = this.s.stock.filter(k => D.piezas[k.id] || a.has(k.id)); }
+  vencido(o) { const s = this.s, e = this.enc(o.id); s.encargos = s.encargos.filter(x => x !== o); this.sobras(); if (e.emp) this.s.emp[e.emp.id] = { ...this.s.emp[e.emp.id], cliente:false, vuelve:s.dia + 12 }; this.devolver(o); this.famaMas(-.5); this.anotar('cupo'); this.ev.push({ t:'vencido', id:o.id, txt:e.pieza === 'escuela' ? e.mal : 'Se me hizo tarde y ya lo resolví con alguien más.' }); }
+
+  // ---- vender ----
+  lugarHoy(k = 0) { return D.lugares.find(l => l.dia === (this.dsem + k) % 7 && (!l.cada || (this.s.dia + k) % l.cada === l.resto % l.cada)); }
+  puedeIr() { return !!this.lugarHoy() && this.s.min <= 9 * 60 && this.s.stock.some(x => D.piezas[x.id]); }
+  precio(id) { return this.s.precios[id] || D.piezas[id].ref; }
+  precioDe(id, multi) { return multi ? r5(this.precio(id) * 1.4) : this.precio(id); }
+  poner(id, p) { this.s.precios[id] = cl(Math.round(p), 5, 999); }
+  // Abre el puesto y devuelve la lista de visitas. Los regateos se resuelven con decide().
+  abrir(sitio) {
+    const s = this.s, L = this.lugarHoy(), [n, fee, gente] = L.sitios[sitio]; if (s.dinero < fee) return null; this.mover('lugar', -fee, L.n); const c = this.climaDe().c, f = c === 'lluvia' ? (s.cosas.lona ? .72 : .38) : c === 'nubes' ? .9 : 1; if (c === 'lluvia') this.anotar('lluvia');
+    const v = { L, n, fee, clima:c, quedan:Math.round(gente * f * (.9 + this.rnd() * .2) * (.86 + s.fama * .055)), total:0, ventas:[], perdidas:{}, regateos:0, van:0, vio:{} }; v.total = v.quedan; return this.v = v;
+  }
+  // Hablarle a alguien que ya se iba: seis veces por día, y no siempre funciona
+  llamar() { const v = this.v; if (!v || (v.voz ||= 0) >= 6) return null; v.voz++; if (this.rnd() > .5) return { t:'pasa' }; v.quedan++; v.van--; return this.visita(true) || { t:'pasa' }; }
+  visita(llamado) {
+    const s = this.s, v = this.v; if (!v || v.quedan <= 0) return null; v.quedan--; v.van++; const mesa = {}; for (const k of s.stock) if (D.piezas[k.id] && !k.enc) { const m = mesa[k.id + !!k.multi] ||= { id:k.id, multi:!!k.multi, q:0, n:0, c:0 }; if (k.multi) m.c += k.n; m.q += k.q * k.n; m.n += k.n; } const L = Object.values(mesa); if (!L.length) { v.quedan = 0; return null; }
+    let W = 0; for (const m of L) { const p = D.piezas[m.id]; m.q /= m.n; m.w = p.gusto * (s.moda && s.moda.id === m.id ? 2.2 : 1) * (1 + .5 * m.c / m.n) * (v.L.fino && m.q < 74 ? .35 : 1) * v.L.gusta[p.tag] / (1 + (s.vend[m.id] || 0) / 14) * (.55 + m.q / 170) * Math.min(1, .6 + m.n * .1); W += m.w; }
+    if (!llamado && this.rnd() > 1 - Math.exp(-W / 5.2)) return { t:'pasa' }; let r = this.rnd() * W, m = L[0]; for (const x of L) { if ((r -= x.w) <= 0) { m = x; break; } m = x; }
+    const p = D.piezas[m.id], multi = m.multi, precio = this.precioDe(m.id, multi), vale = p.ref * (v.L.paga || 1) * (1 + .4 * m.c / m.n) * (s.guia.rival >= s.dia && m.id === 'llavero' ? .82 : 1) * (.68 + .72 * this.rnd()) * (.5 + .64 * m.q / 100) * (.92 + s.fama * .032); v.vio[m.id] = (v.vio[m.id] || 0) + 1;
+    if (vale >= precio) { const n = p.tag !== 'hogar' && precio <= 25 && vale > precio * 1.18 && m.n > 1 ? 2 : 1; this.vende(m.id, n, precio * n, multi); return { t:'compra', id:m.id, n, x:precio * n }; }
+    if (vale * 1.45 >= precio && precio >= 15) { const of = Math.min(precio - 5, r5(vale * .97)); if (of >= 10) { const quien = Math.floor(this.rnd() * D.regateo.length); if (v.regateos < 5) { v.regateos++; return { t:'regateo', id:m.id, multi, of, precio, quien, hay:m.n }; } if (of >= precio * .85) { this.vende(m.id, 1, of, multi); return { t:'compra', id:m.id, n:1, x:of }; } } }
+    v.perdidas[m.id] = (v.perdidas[m.id] || 0) + 1; return { t:'caro', id:m.id };
+  }
+  decide(r, k) {
+    const Q = D.regateo[r.quien], v = this.v, si = (x, n = 1) => { this.vende(r.id, n, x, r.multi); return { si:true, x, n }; }; const no = () => { v.perdidas[r.id] = (v.perdidas[r.id] || 0) + 1; return { si:false }; };
+    if (k === 'acepta') return si(r.of); if (k === 'medio') { const x = Math.round((r.of + r.precio) / 2); return this.rnd() < Q.medio ? si(x) : no(); } if (k === 'dos') return r.hay > 1 && this.rnd() < Q.medio * .75 ? si(r5(r.of * 1.85), 2) : no(); return this.rnd() < Q.firme ? si(r.precio) : no();
+  }
+  vende(id, n, x, multi) { const s = this.s; let f = n; for (const k of s.stock.filter(y => y.id === id && !y.enc && (multi === undefined || !!y.multi === !!multi)).sort((a, b) => b.q - a.q)) { const u = Math.min(f, k.n); k.n -= u; f -= u; if (!f) break; } s.stock = s.stock.filter(y => y.n > 0); this.mover('ventas', x, D.piezas[id].n); s.vend[id] = (s.vend[id] || 0) + n; this.v.ventas.push([id, n, x]); }
+  cerrar() {
+    const s = this.s, v = this.v; this.v = null; const tot = v.ventas.reduce((a, x) => a + x[2], 0); this.avanzar(Math.max(0, 15 * 60 - s.min)); const por = {}; for (const [id, n, x] of v.ventas) { const p = por[id] ||= { id, n:0, x:0 }; p.n += n; p.x += x; }
+    let castigo = null; for (const id in por) if (!this.permiso(id) && this.rnd() < .45) { const k = s.stock.filter(y => y.id === id).reduce((a, y) => a + y.n, 0); s.stock = s.stock.filter(y => y.id !== id); this.famaMas(-.4); this.anotar('licencia'); castigo = { id, n:k }; break; }
+    for (const p of Object.values(por)) { const c = this.calcula(p.id, 'pla', null, this.cabe(p.id)); if (p.x / p.n - c.costo < 12 && c.h1 > 5) this.anotar('costo'); } if (tot > v.fee) this.famaMas(.06); return { ...v, tot, neto:tot - v.fee, por:Object.values(por).sort((a, b) => b.x - a.x), castigo };
+  }
+  // ---- un consejo por momento: primero lo urgente, luego lo que conviene, y al final uno general que no se haya visto ----
+  consejo(otro) {
+    const s = this.s, C = [], di = (k, x, urge) => C.push({ k, x, urge }), pago = D.casa + Math.min(D.abono, s.deuda), venta = s.stock.filter(k => D.piezas[k.id] && !k.enc), nv = venta.reduce((a, k) => a + k.n, 0), man = this.lugarHoy(1), emp = Object.values(s.emp), E = k => D.empresas.find(e => e.id === k).n;
+    if (s.dinero < pago && this.dsem >= 3) di('faltaPago', '$' + Math.ceil(pago - s.dinero).toLocaleString('es-MX'), 1); const v = s.encargos.find(o => { const l = this.listoPara(o); return o.vence - s.dia <= 1 && l.hay < l.de; }); if (v) di('vence', this.enc(v.id).de, 1); if (s.resurte.length) di('resurte', E(s.resurte[0].id), 1);
+    const g = s.rollos.reduce((a, r) => a + r.g, 0); if (g < 220) di('pocoRollo', Math.round(g), 1); if (s.maq.some(q => q.sucia > .34)) di('cama'); if (s.maq.some(q => q.boq > .42)) di('boquilla'); if (this.sabe('humedad') && !s.cosas.caja && s.rollos.some(r => r.hum > .42)) di('humedo');
+    if (man && this.climaDe(1).dice === 'lluvia' && !s.cosas.lona) di('lluvia', man.n); if (man && new Set(venta.map(k => k.id)).size < 3) di('variedad', man.n); const vv = Object.keys(s.emp).find(k => s.emp[k].seg && !s.emp[k].cliente && s.emp[k].vuelve <= s.dia); if (vv && this.dsem < 6) di('volver', E(vv));
+    if (s.dia >= 3 && this.dsem < 6 && !emp.some(e => e.vis) && nv) di('calle'); if (s.moda) di('moda', D.piezas[s.moda.id].n); const h = Object.keys(s.vend).find(k => s.vend[k] > 11 && D.piezas[k]); if (h) di('harto', D.piezas[h].n); const b = venta.find(k => this.senal(k.id, k.mat, null, this.precio(k.id)).k !== 'bien'); if (b) di('barato', D.piezas[b.id].n);
+    if (nv >= 6 && !s.publi) di('vecinos'); if (!this.nube && s.dia >= 6 && s.dia - (s.guia.copia || -9) >= 14) di('respaldo'); if ([1, 2, 3].some(k => (this.lugarHoy(k) || {}).id === 'baz')) di('bazar'); if (s.dinero > 12500 && !s.maq.some(q => q.multi)) di('color'); else if (s.dinero > 5200 && s.maq.length < 2) di('otra'); if (s.deuda && s.dinero > pago * 2.6) di('abono');
+    for (let i = 1; i <= 10; i++) di('g' + i); const a = s.consejo, sigue = a && a.dia === s.dia && C.find(c => c.k === a.k); if (!otro && a && a.dia === s.dia && a.fuera) return null; if (!otro && sigue) return sigue;
+    const dias = k => s.dia - (s.vistos['c-' + k] ?? -99); let n = C.find(c => dias(c.k) >= (c.urge ? 1 : 6)); if (!n) n = C.slice().sort((p, q) => dias(q.k) - dias(p.k))[0]; s.consejo = { dia:s.dia, k:n.k }; s.vistos['c-' + n.k] = s.dia; return n;
+  }
+  // ---- lo que cambia cada mañana ----
+  amanece() {
+    const s = this.s, P = Object.keys(D.piezas).filter(k => D.piezas[k].lic !== 'personal'); if (s.dia > 4 && (!s.moda || s.dia > s.moda.hasta)) { const L = P.filter(k => !s.moda || k !== s.moda.id); s.moda = { id:L[Math.floor(this.rnd() * L.length)], hasta:s.dia + 5 }; this.ev.push({ t:'moda', id:s.moda.id }); }
+    for (const c of s.cobrar.slice()) if (s.dia >= c.dia) { s.cobrar = s.cobrar.filter(x => x !== c); this.mover('empresas', c.x, 'Pago de ' + c.de); this.ev.push({ t:'pago', de:c.de, x:c.x }); }
+    s.resurte = s.resurte.filter(r => s.dia <= r.hasta); for (const k in s.emp) { const E = s.emp[k]; if (E.cliente && E.sig && s.dia >= E.sig && !s.encargos.some(o => o.id === 'e-' + k)) { E.sig = 0; s.resurte.push({ id:k, ...E.trato, hasta:s.dia + 3 }); this.ev.push({ t:'resurte', id:k }); } }
+    if (s.publi) { const p = s.publi, k = s.stock.filter(x => x.id === p.id && !x.enc), hay = k.reduce((a, x) => a + x.n, 0), f = D.piezas[p.id]; s.publi = null; if (f && hay) { const q = k.reduce((a, x) => a + x.q * x.n, 0) / hay, mu = k.reduce((a, x) => a + (x.multi ? x.n : 0), 0) / hay, base = this.precio(p.id), pr = Math.round(base * (1 - mu) + this.precioDe(p.id, true) * mu), g = 3.4 * f.gusto * (s.moda && s.moda.id === p.id ? 1.7 : 1) * (.4 + q / 130) * (.7 + s.fama * .1) * cl(1.75 - base / f.ref * .85, 0, 1.4) / (1 + (s.vend[p.id] || 0) / 10) / (1 + (s.guia.pub || 0) * .25), n = Math.min(hay, Math.floor(g + this.rnd())); s.guia.pub = Math.min(4, (s.guia.pub || 0) + 1); if (n > 0) { this.v = { ventas:[] }; this.vende(p.id, n, n * pr); this.v = null; } this.ev.push({ t:'vecinos', id:p.id, n, x:n * pr }); } } else if (s.guia.pub) s.guia.pub = Math.max(0, s.guia.pub - .5);
+    if (!s.evento && s.dia >= s.evDia + 3 && this.rnd() < .45) { const L = Object.keys(D.eventos).filter(k => !(s.vistos['ev-' + k] > s.dia - 18) && (k !== 'apagon' || s.maq.some(q => q.trabajo)) && (k !== 'rival' || (s.vend.llavero || 0) > 6) && (!['video', 'kermes'].includes(k) || s.stock.filter(x => !x.enc && D.piezas[x.id]).reduce((a, x) => a + x.n, 0) >= 5)); if (L.length) { const k = L[Math.floor(this.rnd() * L.length)]; s.evento = k; s.evDia = s.dia; s.vistos['ev-' + k] = s.dia; this.ev.push({ t:'evento', k }); } }
+  }
+  quitaPiezas(n) { let f = n; for (const k of this.s.stock.filter(x => !x.enc && D.piezas[x.id]).sort((a, b) => D.piezas[a.id].ref - D.piezas[b.id].ref)) { const u = Math.min(f, k.n); k.n -= u; f -= u; } this.s.stock = this.s.stock.filter(x => x.n > 0); return n - f; }
+  resolver(k, op) { // imprevistos
+    const s = this.s; if (s.evento !== k) return ''; const paga = x => { if (s.dinero < x) return false; this.mover('imprevistos', -x, D.eventos[k].n); return true; }; const a = op === 'a'; let r = '';
+    if (k === 'apagon') { if (a) { if (!paga(90)) return null; r = 'La impresora no se detuvo.'; } else { for (const q of s.maq) if (q.trabajo) { if (q.trabajo.modo) q.trabajo.falta += 240; else q.trabajo.pausa = 240; } if (s.secando) s.secando.falta += 240; this.avanzar(240); r = 'Volvió la luz. La impresión siguió donde se quedó, pero perdiste la mañana.'; } }
+    if (k === 'oferta') { if (a) { if (s.dinero < 250 || this.lleno()) return null; this.mover('material', -250, 'Rollo en remate'); const n = this.guardaRollo({ mat:'pla', col:Math.floor(this.rnd() * 6), g:1000, hum:.12, marca:'bueno' }); r = `Tienes un rollo nuevo de color ${D.colores[n.col][0].toLowerCase()} en la repisa.`; } else r = 'El dinero también hace falta para la semana.'; }
+    if (k === 'rival') { if (a) { this.poner('llavero', this.precio('llavero') * .8); r = 'Vendes parejo con el otro puesto, pero cada llavero te deja menos.'; } else { s.guia.rival = s.dia + 7; r = 'Una semana te compararán más. Lo que él no tiene es tu variedad.'; } }
+    if (k === 'video') { if (a) { this.quitaPiezas(1); this.avanzar(60); if (this.rnd() < .65) { this.famaMas(.6); r = 'El video le gustó a mucha gente del barrio. Subió tu fama.'; } else { this.famaMas(.1); r = 'Casi nadie lo vio. A veces pasa.'; } } else r = 'Se fue a grabar a la panadería.'; }
+    if (k === 'apren') { if (a) { this.avanzar(120); for (const q of s.maq) { q.sucia = Math.min(q.sucia, .08); q.boq = Math.min(q.boq, .2); } this.famaMas(.15); r = 'Entre los dos dejaron la máquina limpia y revisada.'; } else r = 'Quedó en regresar otro día.'; }
+    if (k === 'casa') { if (a) { if (!paga(280)) return null; r = 'Agua caliente otra vez.'; } else { this.avanzar(240); r = 'Quedó. Se te fue media mañana, pero no gastaste.'; } }
+    if (k === 'kermes') { if (a) { this.quitaPiezas(5); this.famaMas(.45); r = 'Tu nombre salió en la rifa. Subió tu fama.'; } else r = 'Será en otra ocasión.'; }
+    s.evento = null; return r;
+  }
+  publicar(id) { const s = this.s; if (s.publi) return 'Ya publicaste hoy'; if (!this.permiso(id)) return 'No tienes permiso de vender esa pieza'; if (!this.puede(20)) return 'Ya es muy tarde'; s.publi = { id }; this.avanzar(20); return ''; }
+
+  // ---- visitar empresas ----
+  empAbierta(E, viaje = 40) { const h = (this.s.min + viaje) / 60; // cuenta la hora a la que llegas
+    return this.dsem < 6 && h >= E.hora[0] && h < E.hora[1] - .3 && (this.dsem < 5 || h < 13.7); }
+  empEstado(E) { const s = this.s, e = s.emp[E.id] || {}; if (s.encargos.some(o => o.id === 'e-' + E.id)) return 'pedido'; if (e.cliente) return 'cliente'; if (e.vuelve > s.dia) return 'espera'; return this.empAbierta(E) ? 'abierta' : 'cerrada'; }
+  visitar(id, muestra) { // muestra = índice en stock, o null
+    const s = this.s, E = D.empresas.find(x => x.id === id), k = s.stock[muestra], e = s.emp[id] ||= {}; if (this.empEstado(E) !== 'abierta') return null; if (!this.puede(60)) return null; this.avanzar(40); let i = 14 + s.fama * 5 + (e.seg ? 14 : 0), eco = 'Llegaste sin nada que enseñar.';
+    if (k) { const bien = E.muestra.includes(k.id) || k.id === E.pieza; if (k.q < 55) { i -= 8; eco = 'Miró la muestra por un lado y por otro. No le gustó el acabado.'; } else if (bien) { i += 24 + (k.q > 84 ? 6 : 0) + (k.multi ? 6 : 0); eco = 'Tomó la muestra y no la soltó.'; } else { i += 9; eco = 'La muestra le pareció simpática, aunque no es para su negocio.'; } }
+    return this.pl = { E, i, eco, paso:0, sabe:[], preg:0, hab:[] };
+  }
+  hablar(n) { const p = this.pl, o = p.E.abre[n]; p.i += o[1]; p.paso = 1; p.hab.push([o[0], o[2]]); this.avanzar(5); return p; }
+  indagar(n) { const p = this.pl, q = p.E.preg[n]; if (p.preg >= 2 || p.hab.some(h => h[0] === q[0])) return p; p.preg++; p.i += 5; p.sabe.push(q[2]); p.hab.push([q[0], q[1]]); this.avanzar(5); if (p.preg >= 2) p.paso = 2; return p; }
+  proponer(pieza, n, precio, antic) {
+    const s = this.s, p = this.pl, E = p.E, e = s.emp[E.id], por = []; let x = p.i; const okP = pieza === E.pieza; x += okP ? 18 : -26; if (!okP) por.push('Eso no me resuelve mucho.'); const rn = n / E.cant; x -= rn > 1.3 ? 26 : rn < .4 ? 8 : 0; if (rn > 1.3) por.push('Son demasiadas para mí.');
+    const tope = E.tope * (n >= E.cant ? 1 : 1.06), rp = precio / tope; x += rp <= .8 ? 8 : rp <= 1 ? 0 : -(rp - 1) * 170; if (rp > 1) por.push('Se me sale del presupuesto.'); if (antic) x -= 6; if (p.i < 40) por.push('Apenas te conozco. Tráeme una muestra que me sirva.'); e.vis = (e.vis || 0) + 1; this.avanzar(10); this.pl = null; this.anotar('empresas');
+    if (x >= 58 && rp <= 1.05) { const total = Math.round(n * precio), h = this.pedido(pieza, n).h, dias = Math.max(4, Math.ceil(h / 9) + 2), o = { id:'e-' + E.id, pieza, n, precio:total, vence:s.dia + dias, sabe:[], ant:antic ? r5(total * .4) : 0, credito:E.paga || 0 }; if (o.ant) this.mover('empresas', o.ant, 'Anticipo de ' + E.n); s.encargos.push(o); return { t:'si', o, x }; }
+    if (rp > 1 && rp < 1.6 && okP && x + (rp - 1) * 170 >= 56) { this.pl = p; p.contra = { pieza, n:Math.min(n, E.cant), precio:Math.max(5, Math.floor(tope * .95)), antic }; return { t:'contra', c:p.contra }; }
+    if (x >= 38) { e.vuelve = s.dia + 2; e.seg = true; return { t:'piensa', por:por[0] || 'Déjame consultarlo.', dia:e.vuelve }; } e.vuelve = s.dia + 5; return { t:'no', por:por[0] || 'Por ahora no, gracias.', dia:e.vuelve };
+  }
+  contra(si) { const p = this.pl, c = p.contra, E = p.E; p.contra = null; if (!si) { this.pl = null; const e = this.s.emp[E.id]; e.vuelve = this.s.dia + 3; e.seg = true; return { t:'piensa', por:'Bueno, si cambias de opinión, aquí estoy.', dia:e.vuelve }; } p.i += 40; return this.proponer(c.pieza, c.n, c.precio, c.antic); }
+  resurtir(id, si) { const s = this.s, r = s.resurte.find(x => x.id === id), e = s.emp[id]; s.resurte = s.resurte.filter(x => x !== r); if (!si) { e.sig = s.dia + 8; return; } const h = this.pedido(r.pieza, r.n).h; s.encargos.push({ id:'e-' + id, pieza:r.pieza, n:r.n, precio:r.precio, vence:s.dia + Math.max(4, Math.ceil(h / 9) + 2), sabe:[], ant:0, credito:r.credito }); }
+  // ---- minijuego ----
+  miniPuede() { const m = this.s.mini; return Math.max(0, D.mini.tope - (m.dia === this.s.dia ? m.hoy : 0)); }
+  miniFin(piezas) { const m = this.s.mini; if (m.dia !== this.s.dia) { m.dia = this.s.dia; m.hoy = 0; if (this.puede(D.mini.min)) this.avanzar(D.mini.min); } const x = Math.min(this.miniPuede(), Math.max(0, Math.round(Math.min(400, +piezas || 0) * D.mini.porPieza))); m.hoy += x; m.mejor = Math.max(m.mejor, Math.min(1e5, Math.floor(+piezas || 0))); if (x) this.mover('mini', x, 'Imprime todo'); let reto = 0; if (m.reto && piezas >= m.reto.n) { reto = m.reto.paga; m.reto = null; this.mover('mini', reto, 'Pedido relámpago'); this.famaMas(.1); } return { x, reto }; }
+  valorStock() { return this.s.stock.reduce((a, k) => a + (D.piezas[k.id] ? D.piezas[k.id].ref * k.n * Math.min(1, k.q / 78) * (k.multi ? 1.4 : 1) : 0), 0); }
+}
+if (typeof module !== 'undefined') module.exports = { Taller, NORMAL, r5 }; else Object.assign(self, { Taller, NORMAL, r5 });
+}

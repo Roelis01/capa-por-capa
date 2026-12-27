@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Capa por capa: tu negocio de impresión 3D</title>
+<meta name="description" content="Arma tu impresora, resuelve fallas y vende en el tianguis. Gratis y en tu celular.">
+<link rel="canonical" href="https://roelis01.github.io/capa-por-capa/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Capa por capa">
+<meta property="og:title" content="Capa por capa: tu negocio de impresión 3D">
+<meta property="og:description" content="Arma tu impresora, resuelve fallas y vende en el tianguis. Gratis y en tu celular.">
+<meta property="og:url" content="https://roelis01.github.io/capa-por-capa/">
+<meta property="og:image" content="https://roelis01.github.io/capa-por-capa/redes/enlace.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un cuarto en miniatura con una impresora 3D, repisas con piezas, una bicicleta y un gato dormido">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a1038">
+<meta name="apple-mobile-web-app-title" content="Capa por capa">
+<link rel="icon" href="iconos/icono-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fuentes/fuentes.css">
+<link rel="stylesheet" href="css/juego.css">
+<link rel="stylesheet" href="css/web.css">
+</head>
+<body>
+<noscript><p style="background:#fff;padding:20px">Activa JavaScript en tu navegador para jugar Capa por capa.</p></noscript>
+<div id="app">
+  <canvas id="cv" aria-label="Maqueta en 3D. Arrastra para girarla"></canvas>
+  <div id="puntos"></div>
+  <header id="barra"><button id="reloj" data-ir="cuentas"><b></b><span></span></button><button id="dinero" data-ir="cuentas"><b></b><span></span></button></header>
+  <main id="casa"></main>
+  <section id="hoja" hidden></section>
+  <nav id="nav" aria-label="Secciones"></nav>
+  <div id="velo" hidden></div>
+  <div id="aviso" role="status"></div>
+  <p id="carga">Preparando tu cuarto…</p>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/modelos.js"></script>
+<script src="js/escena.js"></script>
+<script src="js/sonido.js"></script>
+<script src="js/musica.js"></script>
+<script src="js/nube.js"></script>
+<script src="js/pantallas.js"></script>
+<script src="js/web.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
