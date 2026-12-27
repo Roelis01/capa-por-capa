@@ -63,14 +63,15 @@ class Taller {
     if (s.dia === 8) this.ev.push({ t:'maestra', k:'adios' });
     if (cierre % 7 === 0) this.cobros(cierre); if (cierre === 28) { s.fin = true; this.ev.push({ t:'mes' }); }
   }
-  // Fin de semana: casa y abono. Si no alcanza, primero se atrasa el abono y luego se remata.
+  // Fin de semana: casa y abono. Si no alcanza, primero se atrasa el abono y luego se remata. Con dos abonos seguidos sin pagar, se llevan la impresora.
   cobros(cierre) {
     const s = this.s, w = { t:'semana', n:cierre / 7, antes:s.dinero, casa:D.casa, abono:Math.min(D.abono, s.deuda), pasos:[] };
     this.mover('casa', -D.casa, 'Gastos de la casa', cierre);
-    if (s.dinero >= w.abono) { this.mover('deuda', -w.abono, 'Abono de la impresora', cierre); s.deuda -= w.abono; s.atraso = 0; } else if (w.abono) { s.atraso++; const x = Math.round(D.abono * .15); s.deuda += x; w.abono = 0; w.pasos.push(`No alcanzó para el abono. Tu deuda subió $${x}.`); }
+    if (s.dinero >= w.abono) { this.mover('deuda', -w.abono, 'Abono de la impresora', cierre); s.deuda -= w.abono; s.atraso = 0; } else if (w.abono) { s.atraso = (s.atraso || 0) + 1; const x = Math.round(D.abono * .15); s.deuda += x; w.abono = 0; w.pasos.push(`No alcanzó para el abono. Tu deuda subió $${x}.${s.atraso < 2 ? ' Si el próximo domingo tampoco lo pagas, se llevan tu impresora.' : ''}`); }
     if (s.dinero < 0) { let x = 0, n = 0; for (const p of s.stock) if (!p.enc) { x += p.n * (D.piezas[p.id] ? D.piezas[p.id].ref : 10) * .4 * (p.q / 80); n += p.n; } x = Math.round(x); if (x > 0) { s.stock = s.stock.filter(p => p.enc); this.mover('remate', x, 'Remate de piezas', cierre); w.pasos.push(`Remataste ${n} piezas en $${x} para completar la casa.`); } }
     if (s.dinero < 0 && s.maq.length > 1) { const q = s.maq.pop(), x = q.multi ? 7000 : 2000; this.mover('remate', x, 'Venta de una impresora', cierre); w.pasos.push(`Vendiste tu ${q.n} en $${x.toLocaleString('es-MX')}.`); }
-    if (s.dinero < 0) { s.remates++; this.mover('remate', 1900, 'Venta de la impresora', cierre); s.deuda += 1500; const id = s.maq[0].id; s.maq = [Taller.maquina(id, false)]; s.maq[0].sucia = .3; s.maq[0].boq = .35; w.pasos.push('Vendiste tu impresora en $1,900. Tu primo te prestó otra, más gastada, y le debes $1,500.'); }
+    const vendida = s.dinero < 0; if (vendida) { s.remates++; s.atraso = 0; this.mover('remate', 1900, 'Venta de la impresora', cierre); s.deuda += 1500; const id = s.maq[0].id; s.maq = [Taller.maquina(id, false)]; s.maq[0].sucia = .3; s.maq[0].boq = .35; w.pasos.push('Vendiste tu impresora en $1,900. Tu primo te prestó otra, más gastada, y le debes $1,500.'); }
+    if (!vendida && s.atraso >= 2) { const q = s.maq.shift(), x = Math.min(s.deuda, q.multi ? 7000 : 1900), sola = !s.maq.length; s.remates++; s.atraso = 0; s.deuda -= x; if (sola) { s.deuda += 1500; const m = Taller.maquina(q.id, false); m.sucia = .3; m.boq = .35; s.maq = [m]; } w.pasos.push(`Juntaste dos abonos sin pagar y se llevaron tu ${q.n}. Te descontaron $${x.toLocaleString('es-MX')} de la deuda.${sola ? ' Tu primo te prestó otra, más gastada, y le debes $1,500.' : ''}`); }
     if (s.dinero < 0) { const x = Math.ceil(-s.dinero / 50) * 50 + 100; s.deuda += x; this.mover('prestamo', x, 'Préstamo familiar', cierre); w.pasos.push(`Tu familia te prestó $${x} para la comida.`); }
     w.queda = s.dinero; w.deuda = s.deuda; this.ev.push(w);
   }

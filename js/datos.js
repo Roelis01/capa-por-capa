@@ -1,7 +1,7 @@
 // Contenido y números del simulador. Precios en pesos, tiempo en minutos, material en gramos.
 {
 const D = {
-  casa:750, abono:300, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
+  casa:750, abono:400, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
   dias:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
 
   // ---- materiales: temp recomendada, calor = °C a los que se ablanda (aprox.)
@@ -173,7 +173,7 @@ const D = {
     ['Purga','El plástico que se tira al cambiar de color. Es casi igual con una pieza que con muchas.'],
     ['Acabado','Qué tan bonita sale la pieza, de 0 a 100. La gente paga más por un buen acabado.'],
     ['Licencia','El permiso de quien diseñó el archivo. Algunos te dejan vender la pieza y otros no.'],
-    ['Abono','Lo que pagas cada domingo por la impresora que debes.'],
+    ['Abono','Lo que pagas cada domingo por la impresora que debes. Con dos domingos seguidos sin pagar, se la llevan.'],
   ],
   // ---- consejos: salen según lo que pasa en el taller. {x} se llena con el dato
   consejos:{
