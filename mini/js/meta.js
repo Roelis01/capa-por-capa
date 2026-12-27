@@ -6,10 +6,10 @@ const fin = (x, hi = 1e300) => Number.isFinite(x) ? Math.min(hi, Math.max(0, x))
 
 class Meta {
   constructor(saved) { this.s = Meta.clean(saved) || Meta.fresh(); this.fillMissions(); this.stats(); }
-  static fresh() { return { v:1, coins:0, gears:0, earned:0, nodes:{}, stage:0, top:0, fill:{}, hp:[3], cost:[1], counts:Array(NP).fill(0), shop:Array(NP).fill(0), bin:0, laws:[], lawDue:0, fus:[], mat:'pla', up:{}, seen:[], tips:[], missions:[], mdone:0, runs:0, total:0, combo:0, secs:0, bosses:0, daily:{ day:'', best:0, streak:0 }, opt:{ fx:true, music:true, vib:true, nums:true }, t:Date.now() }; }
+  static fresh() { return { v:1, coins:0, gears:0, earned:0, nodes:{}, stage:0, top:0, fill:{}, hp:[3], cost:[1], counts:Array(NP).fill(0), shop:Array(NP).fill(0), bin:0, laws:[], lawDue:0, fus:[], mat:'pla', up:{}, seen:[], tips:[], missions:[], mdone:0, runs:0, tries:0, total:0, combo:0, secs:0, bosses:0, daily:{ day:'', best:0, streak:0 }, opt:{ fx:true, music:true, vib:true, nums:true }, t:Date.now() }; }
   static clean(d) {
     if (!d || typeof d !== 'object' || d.v !== 1) return null; const f = Meta.fresh();
-    for (const k of ['coins','earned','bin','secs']) f[k] = fin(d[k]); for (const k of ['gears','mdone','runs','total','combo','bosses','lawDue']) f[k] = int(d[k]);
+    for (const k of ['coins','earned','bin','secs']) f[k] = fin(d[k]); for (const k of ['gears','mdone','runs','tries','total','combo','bosses','lawDue']) f[k] = int(d[k]);
     f.top = int(d.top, 300); f.stage = Math.min(f.top, int(d.stage));
     for (const k in D.nodes) { const v = int(d.nodes && d.nodes[k], D.nodes[k].max); if (v) f.nodes[k] = v; }
     for (const k of ['counts','shop']) f[k] = f[k].map((_, i) => Array.isArray(d[k]) ? int(d[k][i], k === 'shop' ? 1500 : 1e12) : 0);
@@ -32,7 +32,9 @@ class Meta {
   }
   // Una etapa nueva arranca justo donde termina tu fuerza: ni pared ni paseo, seas hábil o no
   anchor(n) { const S = this.S, A = D.anchor, one = l => Math.max(1, l); this.s.hp[n] = Math.max(this.s.hp[n - 1] * 1.5, S.flow * S.rate * (1 + 2 * S.crit) / D.base.rate * D.hp.table[0] * A.hp[Math.min(n, 6)]); this.s.cost[n] = Math.max(this.s.cost[n - 1] * 4, valOf(n) * S.val * A.cost[Math.min(n, 6)] * one(S.gold * 5 + 1)); }
-  runFor(n = this.s.stage) { return { hp:this.s.hp[n] }; }
+  // Práctica: si una etapa se resiste, cada intento de más la hace un poco más fácil. Así nadie se queda atorado
+  ease(n = this.s.stage) { return n === this.s.top ? Math.max(D.ease.min, D.ease.each ** Math.max(0, this.s.tries - D.ease.from)) : 1; }
+  runFor(n = this.s.stage) { return { hp:this.s.hp[n] * this.ease(n) }; }
   // ---- árbol ----
   lv(id) { return this.s.nodes[id] || 0; }
   cost(id) { const n = D.nodes[id]; return n.gear ? n.cost : Math.ceil(n.cost * this.s.cost[n.s] * (n.max === 999 ? 2.6 : D.treeGrow) ** this.lv(id)); }
@@ -73,7 +75,8 @@ class Meta {
     s.coins += run.coins; s.earned += run.coins; s.runs++; s.total += run.done; s.secs += run.clock; s.combo = Math.max(s.combo, run.bestCombo); s.bosses += run.bossN;
     for (const i in run.counts) { if (!s.counts[i]) out.found.push(+i); s.counts[i] += run.counts[i]; }
     out.record = run.bossBest > (s.fill[run.stage] || 0); s.fill[run.stage] = Math.max(s.fill[run.stage] || 0, run.bossBest);
-    if (run.bossN) { out.gears = run.bossN; if (run.stage === s.top) { s.top++; s.stage = s.top; this.anchor(s.top); out.newStage = true; out.gears += 3; if (s.top % 6 === 0) s.lawDue++; } } s.gears += out.gears;
+    if (run.stage === s.top) s.tries++;
+    if (run.bossN) { out.gears = run.bossN; if (run.stage === s.top) { s.tries = 0; s.top++; s.stage = s.top; this.anchor(s.top); out.newStage = true; out.gears += 3; if (s.top % 6 === 0) s.lawDue++; } } s.gears += out.gears;
     for (const f of run.fused) if (!s.fus.includes(f)) { s.fus.push(f); out.newFus = true; }
     if (this.mOpen()) for (const m of s.missions) { const d = D.missions.find(x => x.id === m.id), v = run.stats[m.id] || 0; m.have = d.how === 'max' ? Math.max(m.have, v) : m.have + v; }
     this.stats(); out.stars = this.starSum() - before; return out;

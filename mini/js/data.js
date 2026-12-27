@@ -9,6 +9,7 @@ const DATA = {
   weights:[10,6.5,4.2,2.6,1.4,.8],
   field:{ x:3.7, z0:-6.2, z1:6.7 }, // mitad del ancho, fondo y frente
   base:{ flow:1, rate:2.6, rad:1.1, time:22, count:17, spawn:2.5, val:1, gold:0, crit:0, cw:1.4, cv:.01, turboT:5, xp:1, big:0, boss:1, idle:1, reroll:0, choice:3, start:0, save:0, knot:0 },
+  ease:{ from:6, each:.94, min:.12 }, // desde qué intento ayuda la práctica, cuánto y hasta dónde
   boss:{ at:[24,32,38,44,50,56], hp:[300,340,420,520,580,560], val:45, bonus:7, later:.8 },
   level:{ first:8, step:5 },
   gold:9, comboCap:60,

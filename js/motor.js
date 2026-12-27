@@ -169,7 +169,7 @@ class Taller {
   permiso(id) { const p = D.piezas[id]; return !p || p.lic === 'libre' || p.lic === 'socio' && this.s.socio[id] >= this.s.dia; }
 
   // ---- encargos ----
-  nuevoEncargo() { const s = this.s, ya = new Set([...s.pend, ...s.encargos].map(x => x.id)); let i = s.cola; const n = D.encargos.length; for (let k = 0; k < n && ya.has(D.encargos[i % n].id); k++) i++; const e = D.encargos[i % n]; if (ya.has(e.id)) return; s.cola = i + 1; s.pend.push({ id:e.id, hasta:s.dia + 2, preg:[] }); this.ev.push({ t:'encargo', id:e.id }); }
+  nuevoEncargo() { const s = this.s, ya = new Set([...s.pend, ...s.encargos].map(x => x.id)); let i = s.cola; const n = D.encargos.length; for (let k = 0; k < n && ya.has(D.encargos[i % n].id); k++) i++; const e = D.encargos[i % n]; if (ya.has(e.id)) return; s.cola = i + 1; const p = { id:e.id, hasta:s.dia + 2, preg:[] }; if (e.pieza && this.rnd() < .35) { p.dias = this.pedido(e.pieza, e.n).h > 8 ? 2 : 1; if (p.dias < e.dias) { p.prisa = true; p.hasta = s.dia; } else delete p.dias; } s.pend.push(p); this.ev.push({ t:'encargo', id:e.id }); }
   preguntar(id, i) { const p = this.s.pend.find(x => x.id === id); if (!p || p.preg.includes(i)) return; p.preg.push(i); this.avanzar(5); }
   // Lo que ya te contestó un cliente, y lo que todavía le puedes preguntar después de aceptar
   dicho(o) { const e = this.enc(o.id); return e && e.preg ? o.preg || e.preg.map((q, i) => o.sabe.includes(q[2]) ? i : -1).filter(i => i >= 0) : []; }
@@ -177,13 +177,15 @@ class Taller {
   repreguntar(id, i) { const o = this.s.encargos.find(x => x.id === id); if (!o || !this.porPreguntar(o).includes(i)) return false; const k = this.enc(id).preg[i][2]; o.preg = [...this.dicho(o), i]; if (k) o.sabe.push(k); this.avanzar(5); return true; }
   // ¿Alcanza el tiempo? 'tarde' = esta cama termina después de la fecha; 'justo' = esta sí, pero las que faltan no
   llega(id, horas, n) { const s = this.s, o = s.encargos.find(x => x.id === id), l = o && this.listoPara(o); if (!l || l.hay >= l.de) return ''; const fin = (o.vence - s.dia) * 1440 + D.tope - s.min, faltan = l.de - l.hay - n; if (horas * 60 > fin) return 'tarde'; return faltan > 0 && (horas + this.pedido(this.enc(id).pieza, faltan).h) * 60 > fin && s.maq.length < 2 ? 'justo' : ''; }
-  sugerido(id) { const e = D.encargos.find(x => x.id === id); if (!e.pieza) return r5(e.max * .7); const mat = e.need.mat ? e.need.mat[0] : 'pla', c = this.pedido(e.pieza, e.n, mat); return r5(cl(c.costo * 1.9 + c.h * 4 + 30, e.max * .65, e.max * .8)); } // un precio de barrio: a unos les parece bien y a otros caro
-  presupuesto(p, e) { p.bolsa ??= .5 + this.rnd() * .5; return e.max * p.bolsa * (.9 + this.s.fama * .04); } // cada cliente trae lo suyo, y no lo dice
+  sugerido(id) { const e = D.encargos.find(x => x.id === id); const x = this.extra(this.s.pend.find(p => p.id === id), e); if (!e.pieza) return r5(e.max * .85 * x); const mat = e.need.mat ? e.need.mat[0] : 'pla', c = this.pedido(e.pieza, e.n, mat); return r5(cl(c.costo * 1.9 + c.h * 4 + 30, e.max * .8, e.max * .95) * x); } // un precio de barrio: a unos les parece bien y a otros caro
+  // Lo hecho a la medida y lo urgente valen más, tanto en lo que pides como en lo que están dispuestos a pagar
+  extra(p, e) { return (e.medida ? D.precios.medida : 1) * (p && p.prisa ? D.precios.prisa : 1); }
+  presupuesto(p, e) { const [a, b] = D.precios.bolsa; p.bolsa ??= a + this.rnd() * (b - a); return e.max * this.extra(p, e) * p.bolsa * (.9 + this.s.fama * .04); } // cada cliente trae lo suyo, y no lo dice
   cotizar(id, precio) {
     const s = this.s, p = s.pend.find(x => x.id === id), e = D.encargos.find(x => x.id === id); if (!p) return null; this.avanzar(5); const tope = this.presupuesto(p, e);
     // Primero siempre avisa: si está cerca hace una contraoferta, si está lejos solo dice que es caro. A la segunda se va
-    if (precio > tope * (p.no ? 1.05 : 1) && precio !== p.contra) { if (p.no) { s.pend = s.pend.filter(x => x !== p); return { ok:false, fin:true }; } p.no = 1; p.ult = precio; if (precio <= tope * 1.35) p.contra = Math.min(precio - 5, Math.floor(tope * .92 / 5) * 5); return { ok:false, contra:p.contra }; }
-    s.pend = s.pend.filter(x => x !== p); const o = { id, precio, vence:s.dia + e.dias, sabe:p.preg.map(i => e.preg[i][2]).filter(Boolean), preg:p.preg.slice(), ant:0 }; if (o.sabe.includes('anticipo')) { o.ant = r5(precio / 3); this.mover('encargos', o.ant, 'Anticipo de ' + e.de); } s.encargos.push(o); return { ok:true, o };
+    if (precio > tope * (p.no ? 1.05 : 1) && precio !== p.contra) { if (p.no) { s.pend = s.pend.filter(x => x !== p); return { ok:false, fin:true }; } p.no = 1; p.ult = precio; if (precio <= tope * 1.5) p.contra = Math.min(precio - 5, Math.floor(tope * .92 / 5) * 5); return { ok:false, contra:p.contra }; }
+    s.pend = s.pend.filter(x => x !== p); const o = { id, precio, vence:s.dia + (p.dias || e.dias), sabe:p.preg.map(i => e.preg[i][2]).filter(Boolean), preg:p.preg.slice(), ant:0 }; if (o.sabe.includes('anticipo')) { o.ant = r5(precio / 3); this.mover('encargos', o.ant, 'Anticipo de ' + e.de); } s.encargos.push(o); return { ok:true, o };
   }
   rechazar(id, motivo) { const s = this.s, e = D.encargos.find(x => x.id === id); s.pend = s.pend.filter(x => x.id !== id); this.avanzar(5); if (e.no && e.no === motivo) { this.famaMas(.3); this.anotar(e.lec); return { bien:true, txt:e.bien, lec:e.lec }; } return { bien:false }; }
   listoPara(o) { const e = this.enc(o.id); if (!e.pieza) return { hay:1, de:1, feas:0 }; const c = f => this.s.stock.filter(x => x.id === e.pieza && this.fea(x) === f).reduce((a, x) => a + x.n, 0); return { hay:c(false), de:e.n, feas:c(true) }; }
