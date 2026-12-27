@@ -22,9 +22,9 @@ class Taller {
     for (const k of ['cosas','precios','socio','cuaderno','vend','guia','mini','emp','vistos']) if (!s[k] || typeof s[k] !== 'object') s[k] = f[k];
     s.mini = { ...f.mini, ...s.mini };
     for (const k of ['rollos','pend','encargos','cobrar','resurte','salida','avisos','libro','clima','casos']) if (!Array.isArray(s[k])) s[k] = f[k];
-    s.stock = s.stock.filter(x => x && D.pieza(x.id) && x.n > 0); s.rollos = s.rollos.filter(r => r && D.mats[r.mat] && r.g > 0);
+    s.stock = s.stock.filter(x => x && D.pieza(x.id) && x.n > 0); for (const k of s.stock) if (k.mala === undefined) k.mala = k.q < 46; s.rollos = s.rollos.filter(r => r && D.mats[r.mat] && r.g > 0);
     // Partidas de antes: junta los rollos repetidos y corrige a quién apunta cada trabajo
-    const era = {}; for (const r of s.rollos.splice(0)) { const k = Taller.igual(s.rollos, r); if (k) { Taller.suma(k, r); era[r.id] = k.id; } else s.rollos.push(r); }
+    for (const q of s.maq) if (q.falla && q.falla.tira === undefined) q.falla.tira = !!q.falla.enc; const era = {}; for (const r of s.rollos.splice(0)) { const k = Taller.igual(s.rollos, r); if (k) { Taller.suma(k, r); era[r.id] = k.id; } else s.rollos.push(r); }
     const va = o => { if (o && era[o.rollo]) o.rollo = era[o.rollo]; if (o && o.rollos) for (const x of o.rollos) if (era[x[0]]) x[0] = era[x[0]]; }; va(s.secando); for (const q of s.maq) { va(q.trabajo); va(q.falla); va(q.listo); } return s;
   }
   rnd() { let t = this.s.rnd = (this.s.rnd + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -126,9 +126,9 @@ class Taller {
     q.sucia = cl(q.sucia + .055 + this.rnd() * .045, 0, 1); q.boq = cl(q.boq + j.g * f / 100 * (r && r.marca === 'barato' ? .075 : .026), 0, 1);
     if (!j.causa) { q.listo = { id:j.id, n:j.n, mal:0, cal:cl(Math.round(j.cal + this.rnd() * 6 - 3), 5, 100), res:Math.round(j.res), mat:j.mat, col:j.col, enc:j.enc, sop:j.a.sop, pos:j.a.pos, multi:!!j.a.multi, cols:j.cols, rollo:j.rollo }; if (j.a.multi && j.n < 3 && D.pieza(j.id).cabe > 2) this.anotar('purga'); this.ev.push({ t:'listo', maq:q.id }); return; }
     if (tipo === 'perdida') s.basura += j.g * j.corta * (1 - vivas / j.n);
-    q.falla = { id:j.id, n:j.n, causa:j.causa, a:j.a, mat:j.mat, col:j.col, rollo:j.rollo, multi:!!j.a.multi, cols:j.cols, vivas, feas:tipo === 'mala' ? j.n : 0, cal:Math.round(tipo === 'mala' ? j.cal * .45 : j.cal), res:Math.round(j.res * (tipo === 'mala' ? .7 : 1)), enc:j.enc, pistas:{}, intentos:0 }; this.ev.push({ t:'falla', maq:q.id });
+    q.falla = { id:j.id, n:j.n, causa:j.causa, a:j.a, mat:j.mat, col:j.col, rollo:j.rollo, multi:!!j.a.multi, cols:j.cols, vivas, feas:tipo === 'mala' ? j.n : 0, cal:Math.round(tipo === 'mala' ? j.cal * .45 : j.cal), res:Math.round(j.res * (tipo === 'mala' ? .7 : 1)), enc:j.enc, tira:!!j.enc, pistas:{}, intentos:0 }; this.ev.push({ t:'falla', maq:q.id });
   }
-  guardar(o, n, cal, enc) { if (!n) return; const e = enc && this.s.encargos.find(x => x.id === enc), k = this.s.stock.find(x => x.id === o.id && x.mat === o.mat && x.col === o.col && !!x.multi === !!o.multi && String(x.cols || '') === String(o.cols || '') && (x.enc || null) === (e ? enc : null) && Math.abs(x.q - cal) < 9 && Math.abs(x.res - o.res) < 6); if (k) { k.q = Math.round((k.q * k.n + cal * n) / (k.n + n)); k.res = Math.min(k.res, o.res); k.n += n; } else this.s.stock.push({ id:o.id, n, q:cal, res:o.res, mat:o.mat, col:o.col, multi:!!o.multi, cols:o.cols || null, enc:e ? enc : null }); }
+  guardar(o, n, cal, enc) { if (!n) return; const e = enc && this.s.encargos.find(x => x.id === enc), k = this.s.stock.find(x => x.id === o.id && !!x.mala === !!o.mala && x.mat === o.mat && x.col === o.col && !!x.multi === !!o.multi && String(x.cols || '') === String(o.cols || '') && (x.enc || null) === (e ? enc : null) && Math.abs(x.q - cal) < 9 && Math.abs(x.res - o.res) < 6); if (k) { k.q = Math.round((k.q * k.n + cal * n) / (k.n + n)); k.res = Math.min(k.res, o.res); k.n += n; } else this.s.stock.push({ id:o.id, n, q:cal, res:o.res, mat:o.mat, col:o.col, multi:!!o.multi, cols:o.cols || null, enc:e ? enc : null, mala:!!o.mala }); }
   recoger(maq) { const q = this.s.maq.find(x => x.id === maq), o = q && q.listo; if (!o) return null; q.listo = null; this.guardar(o, o.n, o.cal, o.enc); this.sobras(); this.avanzar(10 + (o.sop ? 5 * o.n : 0)); return o; }
 
   // ---- detective ----
@@ -143,10 +143,14 @@ class Taller {
   }
   arreglar(maq, k) {
     const s = this.s, q = s.maq.find(x => x.id === maq), f = q && q.falla, A = D.arreglos[k]; if (!f) return null; if (A.usa && !(s.cosas[A.usa] > 0)) return { falta:A.usa }; const X = D.fallas[f.causa], bien = X.arreglo === k || X.tambien === k; f.intentos++;
-    this.guardar(f, f.vivas, f.cal, f.enc); this.guardar({ ...f }, f.feas, f.cal, f.enc); this.sobras(); f.vivas = f.feas = 0;
-    q.falla = null; this.aplica(q, k, f.rollo, bien || k !== 'secar'); if (bien) { this.anotar(f.causa); s.casos.push([s.dia, f.causa, 1]); } else { s.casos.push([s.dia, f.causa, 0]); }
-    return { bien, causa:f.causa, intentos:f.intentos };
+    const tiradas = this.suelta(q); this.aplica(q, k, f.rollo, bien || k !== 'secar'); if (bien) { this.anotar(f.causa); s.casos.push([s.dia, f.causa, 1]); } else { s.casos.push([s.dia, f.causa, 0]); }
+    return { bien, causa:f.causa, intentos:f.intentos, tiradas };
   }
+  // Quita de la cama lo que salió mal. Las que se salvaron se guardan; las feas, solo si el jugador quiso
+  suelta(q) { const f = q.falla, n = f.tira ? f.feas : 0; q.falla = null; this.guardar(f, f.vivas, f.cal, f.enc); if (n) this.s.basura += D.pieza(f.id).g * n; else this.guardar({ ...f, mala:true }, f.feas, f.cal, f.enc); this.sobras(); return n; }
+  descartar(maq) { const q = this.s.maq.find(x => x.id === maq), f = q && q.falla; if (!f) return null; f.tira = true; const vivas = f.vivas; this.suelta(q); this.s.casos.push([this.s.dia, f.causa, 0]); this.avanzar(5); return { n:f.n - vivas, vivas, enc:f.enc }; } // no arregla la causa
+  fea(k) { return !!k.mala; } // salió de una impresión fallida. Lo que pidió el cliente se descubre preguntando, no aquí
+  tirar(id) { const L = this.s.stock.filter(k => k.id === id && this.fea(k)), n = L.reduce((a, k) => a + k.n, 0); this.s.stock = this.s.stock.filter(k => !L.includes(k)); this.s.basura += D.pieza(id).g * n; return n; }
   aplica(q, k, rollo, hacer = true) {
     const s = this.s; if (k === 'limpiar') { s.cosas.alcohol--; q.sucia = .05; } if (k === 'apretar') q.floja = false; if (k === 'destapar') q.boq = Math.min(q.boq, .18); if (k === 'secar' && hacer) return this.secar(rollo, q.id); this.avanzar(D.arreglos[k].m); return '';
   }
@@ -174,10 +178,10 @@ class Taller {
     s.pend = s.pend.filter(x => x !== p); const o = { id, precio, vence:s.dia + e.dias, sabe:p.preg.map(i => e.preg[i][2]).filter(Boolean), ant:0 }; if (o.sabe.includes('anticipo')) { o.ant = r5(precio / 3); this.mover('encargos', o.ant, 'Anticipo de ' + e.de); } s.encargos.push(o); return { ok:true, o };
   }
   rechazar(id, motivo) { const s = this.s, e = D.encargos.find(x => x.id === id); s.pend = s.pend.filter(x => x.id !== id); this.avanzar(5); if (e.no && e.no === motivo) { this.famaMas(.3); this.anotar(e.lec); return { bien:true, txt:e.bien, lec:e.lec }; } return { bien:false }; }
-  listoPara(o) { const e = this.enc(o.id); if (!e.pieza) return { hay:1, de:1 }; return { hay:this.s.stock.filter(x => x.id === e.pieza).reduce((a, x) => a + x.n, 0), de:e.n }; }
-  entregar(id) {
-    const s = this.s, o = s.encargos.find(x => x.id === id), e = this.enc(id), L = this.listoPara(o); if (L.hay < L.de) return null; this.avanzar(30); let falla = null, cal = 80, res = 99, mats = new Set();
-    if (e.pieza) { let falta = e.n; const N0 = e.need || {}, va = k => (!N0.mat || N0.mat.includes(k.mat)) && k.res >= (N0.res || 0) && k.q >= (N0.cal || 35); for (const k of s.stock.filter(x => x.id === e.pieza).sort((a, b) => va(b) - va(a) || b.q - a.q)) { // primero las que cumplen lo que pidió
+  listoPara(o) { const e = this.enc(o.id); if (!e.pieza) return { hay:1, de:1, feas:0 }; const c = f => this.s.stock.filter(x => x.id === e.pieza && this.fea(x) === f).reduce((a, x) => a + x.n, 0); return { hay:c(false), de:e.n, feas:c(true) }; }
+  entregar(id, asi) { // asi = el jugador aceptó completar con piezas feas
+    const s = this.s, o = s.encargos.find(x => x.id === id), e = this.enc(id), L = this.listoPara(o); if (L.hay + (asi ? L.feas : 0) < L.de) return null; this.avanzar(30); let falla = null, cal = 80, res = 99, mats = new Set();
+    if (e.pieza) { let falta = e.n; const N0 = e.need || {}, va = k => !this.fea(k) * 2 + ((!N0.mat || N0.mat.includes(k.mat)) && k.res >= (N0.res || 0) && k.q >= (N0.cal || 35)); for (const k of s.stock.filter(x => x.id === e.pieza && (asi || !this.fea(x))).sort((a, b) => va(b) - va(a) || b.q - a.q)) { // primero las que cumplen lo que pidió
       const u = Math.min(falta, k.n); if (!u) break; k.n -= u; falta -= u; cal = Math.min(cal, k.q); res = Math.min(res, k.res); mats.add(k.mat); } s.stock = s.stock.filter(x => x.n > 0);
       const N = e.need || {}; if (N.mat && [...mats].some(m => !N.mat.includes(m))) falla = 'mat'; else if (N.medir && !o.sabe.includes('medir')) falla = 'medir'; else if (N.res && res < N.res) falla = 'res'; else if (cal < (N.cal || 35)) falla = 'cal'; } else falla = 'no';
     s.encargos = s.encargos.filter(x => x !== o); this.sobras(); const lec = falla === 'medir' ? 'medidas' : falla === 'res' ? 'capas' : e.lec, resto = o.precio - o.ant;
