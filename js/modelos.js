@@ -9,7 +9,9 @@ function tono(col, R) {
   const c = new G.Color(col), B = R[0]; if (R.length > 1) { let m = null, d = 9; for (const x of R.slice(1)) { const q = Math.hypot(x.r - c.r, x.g - c.g, x.b - c.b); if (q < d) { d = q; m = x; } } return m; }
   const osc = lum(c) < .12, b = lum(B); return B.clone().lerp(new G.Color(osc && b > .03 || !osc && b > .6 ? '#000000' : '#ffffff'), osc ? (b > .03 ? .62 : .14) : b > .6 ? .16 : .045);
 }
-function armar(fn, tinte = '#ffffff', crudo, cama) {
+let fino = 1; const lad = (n, m) => Math.max(m, Math.round(n * fino)); // menos lados para lo que se ve chiquito
+function armar(fn, tinte = '#ffffff', crudo, cama, lejos) {
+  fino = lejos ? .5 : 1;
   const P = [], N = [], C = [], XT = [], R = Array.isArray(tinte) ? tinte.map(x => new G.Color(x)) : null; if (R) tinte = tinte[0];
   const put = (g, col, x = 0, y = 0, z = 0, r = [0, 0, 0], s = [1, 1, 1]) => {
     g = g.index ? g.toNonIndexed() : g; _m.compose(new G.Vector3(x, y, z), _q.setFromEuler(_e.set(...r)), new G.Vector3(...s)); g.applyMatrix4(_m);
@@ -17,15 +19,15 @@ function armar(fn, tinte = '#ffffff', crudo, cama) {
   };
   fn({
     b:(w,hh,d,x,y,z,col = T,r) => put(new G.BoxGeometry(w,hh,d), col, x,y,z, r),
-    c:(a,b,hh,x,y,z,col = T,seg = 18,r) => put(new G.CylinderGeometry(a,b,hh,seg), col, x,y,z, r),
-    s:(r,x,y,z,col = T,s,rot) => put(new G.SphereGeometry(r,18,12), col, x,y,z, rot, s),
-    t:(r,tb,x,y,z,col = T,rot,arc = PI*2) => put(new G.TorusGeometry(r,tb,8,26,arc), col, x,y,z, rot),
+    c:(a,b,hh,x,y,z,col = T,seg = 18,r) => put(new G.CylinderGeometry(a,b,hh,lad(seg,Math.min(seg,8))), col, x,y,z, r),
+    s:(r,x,y,z,col = T,s,rot) => put(new G.SphereGeometry(r,lad(18,8),lad(12,6)), col, x,y,z, rot, s),
+    t:(r,tb,x,y,z,col = T,rot,arc = PI*2) => put(new G.TorusGeometry(r,tb,lad(8,4),lad(26,12),arc), col, x,y,z, rot),
     d:(r,x,y,z,col = T,det = 0,s,rot) => put(new G.IcosahedronGeometry(r,det), col, x,y,z, rot, s),
     e:(pts,dep,x,y,z,col = T,rot) => { const sh = new G.Shape(); pts.forEach(([a,b],i) => i ? sh.lineTo(a,b) : sh.moveTo(a,b)); const g = new G.ExtrudeGeometry(sh, { depth:dep, bevelEnabled:false }); g.translate(0,0,-dep/2); put(g, col, x,y,z, rot); },
     r:(w,hh,d,ra,x,y,z,col = T,rot) => { const a = w/2-ra, b = d/2-ra, sh = new G.Shape(); sh.absarc(a,b,ra,0,PI/2); sh.absarc(-a,b,ra,PI/2,PI); sh.absarc(-a,-b,ra,PI,PI*1.5); sh.absarc(a,-b,ra,PI*1.5,PI*2); const g = new G.ExtrudeGeometry(sh, { depth:hh, bevelEnabled:false, curveSegments:6 }); g.rotateX(-PI/2); g.translate(0,-hh/2,0); put(g, col, x,y,z, rot); },
     tubo:(pts,ra,col = T,seg = 40) => put(new G.TubeGeometry(new G.CatmullRomCurve3(pts.map(p => new G.Vector3(...p))), seg, ra, 7), col),
   });
-  let k = 1, lo = 0, hi = 0; if (!crudo) { let r = 0; lo = 1e9; hi = -1e9; for (let i = 0; i < P.length; i += 3) { r = Math.max(r, Math.hypot(P[i], P[i+2])); lo = Math.min(lo, P[i+1]); hi = Math.max(hi, P[i+1]); } k = Math.min(1 / r, 2.5 / (hi - lo)); for (let i = 0; i < P.length; i += 3) { P[i] *= k; P[i+1] = (P[i+1] - lo) * k; P[i+2] *= k; } }
+  fino = 1; let k = 1, lo = 0, hi = 0; if (!crudo) { let r = 0; lo = 1e9; hi = -1e9; for (let i = 0; i < P.length; i += 3) { r = Math.max(r, Math.hypot(P[i], P[i+2])); lo = Math.min(lo, P[i+1]); hi = Math.max(hi, P[i+1]); } k = Math.min(1 / r, 2.5 / (hi - lo)); for (let i = 0; i < P.length; i += 3) { P[i] *= k; P[i+1] = (P[i+1] - lo) * k; P[i+2] *= k; } }
   if (cama) { const F = L => L.filter((_, i) => !XT[Math.floor(i / 3)]); for (const L of [P, N, C]) { const f = F(L); L.length = 0; for (const x of f) L.push(x); } }
   const g = new G.BufferGeometry(); g.setAttribute('position', new G.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new G.Float32BufferAttribute(N, 3)); g.setAttribute('color', new G.Float32BufferAttribute(C, 3)); g.userData.h = (hi - lo) * k; return g;
 }
@@ -92,8 +94,8 @@ Object.assign(M, {
 M.escuela = M.llavero;
 // Cómo queda cada pieza en la cama. Unas están dibujadas de pie y otras planas; las que no salen aquí se imprimen siempre de pie
 const LEVANTADA = [PI/2,0,0], POSE = { acostada:{ marco:[-PI/2,0,0], pinata:[-PI/2,0,0], corazon:[-PI/2,0,0], girador:[-PI/2,0,0], iman:[-PI/2,0,0], letra:[-PI/2,0,0], hebilla:[-PI/2,0,0], antifaz:[-PI/2,0,0], llavero:[.25-PI/2,0,0], escuela:[.25-PI/2,0,0], logo:[-PI/2,0,0], placa:[-PI/2,0,0], manguera:[-PI/2,0,0], puerta:[-PI/2,0,0], qr:[.2-PI/2,0,0], celular:Z90, coche:Z90, gancho:Z90 }, parada:{ clip:LEVANTADA, tapa:LEVANTADA, engrane:LEVANTADA, funda:Z90, perilla:LEVANTADA } }, puestas = {};
-const poner = (id, col, pos, base) => { const r = POSE[pos === 'parada' ? 'parada' : 'acostada'][id]; if (!r) return base; const k = id + col + pos; if (puestas[k]) return puestas[k]; const g = base.clone(); g.applyMatrix4(_m.makeRotationFromEuler(_e.set(...r))); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.userData = { h:b.max.y - b.min.y, r:Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 }; g.boundingBox = g.boundingSphere = null; return puestas[k] = g; };
+const poner = (id, col, pos, base, lejos) => { const r = POSE[pos === 'parada' ? 'parada' : 'acostada'][id]; if (!r) return base; const k = id + col + pos + !!lejos; if (puestas[k]) return puestas[k]; const g = base.clone(); g.applyMatrix4(_m.makeRotationFromEuler(_e.set(...r))); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.userData = { h:b.max.y - b.min.y, r:Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 }; g.boundingBox = g.boundingSphere = null; return puestas[k] = g; };
 const cache = {}; // Hacia dónde crecieron las capas, para dibujar bien las líneas de una pieza que ya está de pie
 const eje = (id, pos = 'acostada') => { const r = POSE[pos][id], v = new G.Vector3(0, 1, 0); return r ? v.applyQuaternion(_q.setFromEuler(_e.set(...r)).invert()) : v; };
-self.PIEZAS3D = { poner, eje, armar, T, W, K, ring, get:(id, cols = ['#ef2b83'], cama) => cache[id + cols + !!cama] ||= armar(M[id], cols, false, cama) };
+self.PIEZAS3D = { poner, eje, armar, T, W, K, ring, get:(id, cols = ['#ef2b83'], cama, lejos) => cache[id + cols + !!cama + !!lejos] ||= armar(M[id], cols, false, cama, lejos) };
 }

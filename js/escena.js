@@ -3,11 +3,11 @@
 const G = THREE, { armar, T, W, K, ring, get, poner, eje } = PIEZAS3D, PI = Math.PI, D = DATOS, V3 = (x, y, z) => new G.Vector3(x, y, z), tono = o => o.multi || o.a && o.a.multi ? 'm' + (o.cols || []).join('') : o.col, $c = id => String(id)[0] === 'm' ? (id[1] ? D.colores[id[1]][1] : '#ef2b83') : D.colores[id] ? D.colores[id][1] : id;
 let lentos = 0, medidos = 0, R, cam, W0 = 1, H0 = 1, frac = 1, modo = 'cuarto', yaw = 0, pitch = 0, reloj = 0, sucio = true, calma = false, acum = 0;
 // Pieza a varios colores: franjas donde iría el color del filamento
-const FR = ['#ef2b83', '#ffd23e', '#1c9c94', '#2467e8'], geom = (id, col, cama) => { col = String(col); return get(id, col[0] === 'm' ? col[1] ? [...col.slice(1)].map(x => D.colores[x][1]) : FR : [$c(col)], cama); }, enCama = (id, col, pos) => poner(id, col, pos, geom(id, col, true));
+const FR = ['#ef2b83', '#ffd23e', '#1c9c94', '#2467e8'], geom = (id, col, cama, lejos) => { col = String(col); return get(id, col[0] === 'm' ? col[1] ? [...col.slice(1)].map(x => D.colores[x][1]) : FR : [$c(col)], cama, lejos); }, enCama = (id, col, pos, lejos) => poner(id, col, pos, geom(id, col, true, lejos), lejos);
 const mat = new G.MeshStandardMaterial({ vertexColors:true, roughness:.78 }), matL = new G.MeshStandardMaterial({ vertexColors:true, roughness:.45, metalness:.05 });
 const E = {}; // escenas
 const malla = (fn, sombra = true, m = mat) => { const o = new G.Mesh(armar(fn, '#fff', true), m); o.castShadow = o.receiveShadow = sombra; return o; };
-const pieza = (id, col, esc = 1) => { const o = new G.Mesh(geom(id, col), matL); o.scale.setScalar(esc); o.castShadow = o.receiveShadow = true; return o; };
+const pieza = (id, col, esc = 1) => { const o = new G.Mesh(geom(id, col, false, esc <= .2), matL); o.scale.setScalar(esc); o.castShadow = o.receiveShadow = true; return o; };
 const vaciar = g => { while (g.children.length) g.remove(g.children[0]); };
 const luces = (sc, cielo, suelo, sol, tam = 5) => { const h = new G.HemisphereLight(cielo, suelo, 1.15), d = new G.DirectionalLight(sol, 2.3); d.position.set(3.4, 6.2, 5.2); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left:-tam, right:tam, top:tam, bottom:-tam, near:.5, far:18 }); d.shadow.bias = -.0006; d.shadow.normalBias = .03; sc.add(h, d, d.target); return { h, d }; };
 
@@ -32,7 +32,7 @@ function tubo(P, x, y) { const k = Math.round(x * 14) + ',' + Math.round(y * 14)
 // estado: { id, n, col, va 0-1, roto, seca }
 function ponerPieza(I, st) {
   const P = I.userData, k = st ? [st.id, st.n, st.col, st.roto, st.pos].join() : ''; if (P.pk !== k) { P.pk = k; vaciar(P.sobre); P.alto = 0;
-    if (st && st.id) { const geo = enCama(st.id, st.col, st.pos), n = Math.min(st.n, 30), c = Math.ceil(Math.sqrt(n)), f = Math.ceil(n / c), e = n === 1 ? st.id === 'dragon' ? .47 : .36 : Math.min(.36, .43 / c) / Math.max(1, geo.userData.r || 1); for (let i = 0; i < n; i++) { const o = new G.Mesh(geo, P.mat); o.scale.setScalar(e); const x = (i % c - (c - 1) / 2) * (.92 / c), z = (Math.floor(i / c) - (f - 1) / 2) * (.92 / f); o.position.set(x, 0, z); o.castShadow = true; P.sobre.add(o); } P.alto = geo.userData.h * e; if (st.roto) { P.sobre.children.forEach((o, i) => { o.rotation.z = .5 * (i % 2 ? -1 : 1); o.position.x += .06; }); const m = enredo(.5, $c(st.col)); m.position.y = .02; P.sobre.add(m); } } }
+    if (st && st.id) { const geo = enCama(st.id, st.col, st.pos, I.scale.x < .7 || st.n > 3), n = Math.min(st.n, 30), c = Math.ceil(Math.sqrt(n)), f = Math.ceil(n / c), e = n === 1 ? st.id === 'dragon' ? .47 : .36 : Math.min(.36, .43 / c) / Math.max(1, geo.userData.r || 1); for (let i = 0; i < n; i++) { const o = new G.Mesh(geo, P.mat); o.scale.setScalar(e); const x = (i % c - (c - 1) / 2) * (.92 / c), z = (Math.floor(i / c) - (f - 1) / 2) * (.92 / f); o.position.set(x, 0, z); o.castShadow = true; P.sobre.add(o); } P.alto = geo.userData.h * e; if (st.roto) { P.sobre.children.forEach((o, i) => { o.rotation.z = .5 * (i % 2 ? -1 : 1); o.position.x += .06; }); const m = enredo(.5, $c(st.col)); m.position.y = .02; P.sobre.add(m); } } }
   P.va = st ? st.va : 1;
 }
 function enredo(r, col, n = 5) { return malla(({ tubo }) => { for (let k = 0; k < n; k++) { const p = []; let x = 0, z = 0, y = r * .3; for (let i = 0; i < 16; i++) { x += (azar() - .5) * r * .9; z += (azar() - .5) * r * .9; x *= .8; z *= .8; y = Math.max(.01, y + (azar() - .45) * r * .35); y = Math.min(y, r * .9); p.push([x, y, z]); } tubo(p, r * .022, col, 110); } }); }

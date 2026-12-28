@@ -91,7 +91,7 @@ const D = {
     { id:'clases', n:'Regreso a clases', de:[8,17], a:[8,31], fin:'a fin de agosto', gente:1.1, sube:{ lapicero:2.4, llavero:1.7, clip:1.6, girador:1.4 }, x:'Cosas para la mochila y el escritorio.' },
   ],
   // ---- tienda en línea, con nombre inventado
-  linea:{ n:'Vitrina', max:6, por:.15, fijo:25, desde:299, paqs:[1, 3, 5, 10], plazo:2, sobre:[7, .1], caja:[19, .012], vuelve:45, tarda:5 },
+  linea:{ n:'Vitrina', max:6, por:.15, fijo:25, desde:299, paqs:[1, 3, 5, 10], plazo:2, sobre:[7, .1], caja:[19, .012], vuelve:45, tarda:5, cansa:22 },
 
   // ---- tu propio local: más espacio, un mostrador y alguien que te ayude
   local:{ compra:60000, renta:900, entra:4500, cuarto:3, cupo:6, L:{ id:'loc', n:'Tu local', paga:1.08, gusta:{ hogar:1.1, juguete:1.1, chico:.9 } } },
@@ -305,7 +305,20 @@ const D = {
     kermes:{ n:'Kermés de la iglesia', x:'Te invitan a donar cinco piezas para la rifa. Irá mucha gente.', a:'Donar cinco piezas', b:'Esta vez no' },
   },
   // ---- metas: algunas dejan algo en tu cuarto
+  // ---- reto de la semana: se elige uno el lunes. fin = se revisa al cerrar el domingo
+  retos:{
+    fino:{ n:'Manos finas', x:'Vende 10 piezas con muy buen acabado.', meta:10, u:'piezas', da:'fama', tip:'Capa delgada, cama limpia y rollo seco. Tarda más: aparta horas de máquina.' },
+    surtido:{ n:'De todo un poco', x:'Vende 6 modelos distintos.', meta:6, u:'modelos', da:'rollo', tip:'Lo que ya imprimiste muchas veces no cuenta doble. Hace falta variar.' },
+    sinrollo:{ n:'Con lo que hay', x:'Vende $700 sin comprar ni un rollo.', meta:700, u:'pesos', da:'rollo', fin:true, tip:'Elige piezas ligeras, que dejen más por cada gramo.' },
+    limpio:{ n:'Nada a la basura', x:'Termina 8 impresiones y tira menos de 40 g.', meta:8, u:'impresiones', da:'dinero', fin:true, tip:'Revisa y cuida la impresora antes de cada noche.' },
+    puertas:{ n:'Toca tres puertas', x:'Visita 3 negocios del barrio.', meta:3, u:'visitas', da:'fama', tip:'Mira a qué hora abre cada uno y lleva la muestra correcta.' },
+    caro:{ n:'Vale lo que vale', x:'Vende 12 piezas al menos 15% arriba de su precio normal.', meta:12, u:'piezas', da:'dinero', tip:'Sirve lo que está de moda o de temporada, con buen acabado.' },
+    horas:{ n:'Que no descanse', x:'Junta 70 horas de impresión.', meta:70, u:'horas', da:'rollo', tip:'Las noches cuentan. Deja puesta una cama grande antes de dormir.' },
+    palabra:{ n:'Lo prometido', x:'Entrega bien 2 encargos.', meta:2, u:'encargos', da:'fama', tip:'Pregunta antes de cobrar, y no aceptes más de lo que cabe.' },
+  },
+  premios:{ fama:'Más fama en el barrio', rollo:'Un rollo de PLA de 1 kg', dinero:'$180' },
   metas:[
+    { k:'retos', n:'Le entro', x:'Cumple cinco retos de la semana.' },
     { k:'primera', n:'Tu primera impresión', x:'Termina una impresión y guárdala.' }, { k:'causa', n:'Buen ojo', x:'Encuentra la causa de una falla.', deco:'cartel', da:'Un cartel para tu pared' },
     { k:'variado', n:'Repisa surtida', x:'Ten seis modelos distintos a la venta.' }, { k:'puesto', n:'Buen día de tianguis', x:'Vende $600 en un solo día de puesto.', deco:'luces', da:'Una tira de luces' },
     { k:'cumple', n:'Palabra de honor', x:'Entrega bien cinco encargos.' }, { k:'fijo', n:'Cliente de confianza', x:'Consigue tu primer cliente fijo.', deco:'planta', da:'Una planta' },
