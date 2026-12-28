@@ -13,7 +13,7 @@ const D = {
   colores:[['Rosa','#ef2b83'],['Azul','#2467e8'],['Verde','#1fa35c'],['Naranja','#ff7a1c'],['Blanco','#f3f1ea'],['Negro','#2a2a30']],
 
   // ---- catálogo de archivos. g y h con el perfil normal. ref = lo que la gente suele pagar. lic: libre, personal, socio
-  depie:['patito', 'dragon', 'cactus', 'robot', 'heroe', 'dado', 'barco', 'lampara', 'calavera', 'trofeo', 'pulpo', 'lapicero', 'florero', 'alebrije', 'maqueta', 'cajita', 'pata', 'jardin', 'alfil'], // se imprimen siempre de pie: no se elige posición
+  depie:['patito', 'dragon', 'cactus', 'robot', 'heroe', 'dado', 'barco', 'lampara', 'calavera', 'trofeo', 'pulpo', 'trompo', 'calabaza', 'esfera', 'rosa', 'lapicero', 'florero', 'alebrije', 'maqueta', 'cajita', 'pata', 'jardin', 'alfil'], // se imprimen siempre de pie: no se elige posición
   piezas:{
     llavero:{ n:'Llavero de estrella', g:6, h:.4, cabe:12, ref:25, tag:'chico', gusto:1.15, det:.3, lic:'libre', cal:4.7, op:812, txt:'Sale rápido y llena la cama.' },
     clip:{ n:'Clip para cables', g:4, h:.3, cabe:16, ref:15, tag:'hogar', gusto:.75, det:.2, lic:'libre', cal:4.8, op:1204, txt:'Pequeño y útil. Se vende mejor en montón.' },
@@ -33,6 +33,12 @@ const D = {
     lapicero:{ n:'Portalápices', g:62, h:4.1, cabe:2, ref:105, tag:'hogar', gusto:.85, det:.2, lic:'libre', cal:4.5, op:740, txt:'Útil en casa y en la oficina. Pocas partes difíciles.' },
     florero:{ n:'Florero torcido', g:54, h:3, cabe:2, ref:110, tag:'hogar', gusto:.9, det:.5, lic:'libre', cal:4.7, op:1330, txt:'Se ve de tienda cara. Para flores secas: con agua puede gotear entre capas.' },
     alebrije:{ n:'Alebrije', g:58, h:4.8, cabe:1, ref:165, tag:'juguete', gusto:1.05, det:.9, sop:true, lic:'socio', cuota:150, cal:4.9, op:690, txt:'Lleva soportes y luce mucho más a varios colores. Su autora vende la membresía.' },
+    trompo:{ n:'Trompo', g:24, h:1.7, cabe:4, ref:48, tag:'juguete', gusto:.9, det:.3, lic:'libre', cal:4.6, op:980, txt:'De los de antes, con punta redonda para que baile en cualquier piso.' },
+    calabaza:{ n:'Calabaza con cara', g:45, h:3.2, cabe:2, ref:85, tag:'hogar', gusto:1, det:.4, lic:'libre', cal:4.7, op:2640, temp:'muertos', txt:'Cabe una vela de pila. Se vende en octubre y casi nunca más.' },
+    pinata:{ n:'Piñata de siete picos', g:30, h:2.5, cabe:3, ref:65, tag:'chico', gusto:1, det:.6, lic:'libre', cal:4.8, op:720, temp:'navidad', txt:'Para colgar. Con varios colores se ve como las de verdad.' },
+    esfera:{ n:'Esfera para el árbol', g:15, h:1.3, cabe:6, ref:42, tag:'chico', gusto:1, det:.5, lic:'libre', cal:4.7, op:3150, temp:'navidad', txt:'Hueca y ligera. Nadie la busca en enero.' },
+    rosa:{ n:'Rosa que no se marchita', g:20, h:1.8, cabe:4, ref:70, tag:'hogar', gusto:1, det:.8, lic:'libre', cal:4.8, op:4020, temp:'amor', txt:'Pétalos delgados: se nota mucho si la capa es gruesa.' },
+    marco:{ n:'Marco para foto', g:36, h:2.3, cabe:2, ref:85, tag:'hogar', gusto:.8, det:.5, lic:'libre', cal:4.5, op:1110, txt:'Regalo seguro. La foto la pone quien lo compra.' },
   },
   // piezas de encargo
   refs:{
@@ -46,6 +52,7 @@ const D = {
     pata:{ n:'Pata para silla', g:8, h:.8, cabe:8, det:.1 }, hebilla:{ n:'Hebilla de mochila', g:6, h:.5, cabe:8, det:.3, carga:true }, jardin:{ n:'Maceta para balcón', g:60, h:3.8, cabe:1, det:.2 }, alfil:{ n:'Pieza de ajedrez', g:12, h:.9, cabe:8, det:.5 }, antifaz:{ n:'Antifaz', g:20, h:1.4, cabe:3, det:.4 },
   },
   opin:{
+    trompo:['Baila parejito.','La punta con más paredes dura más.'], calabaza:['Con PLA naranja no hace falta pintarla.','Llegué tarde: en noviembre ya nadie la quiso.'], pinata:['Con cuatro colores se ve de verdad.','Los picos salen mejor con capa fina.'], esfera:['Caben seis en la cama.','Empieza en noviembre, en diciembre ya no alcanzas.'], rosa:['Preciosa con capa de 0.12.','Con humedad se llena de hilos.'], marco:['Acostado no necesita soportes.'],
     llavero:['Salieron 12 a la primera.','En 0.28 tarda menos y ni se nota.'], clip:['Le puse 16 y perfecto.','Mejor en PETG si lo doblas mucho.'], celular:['La uso diario.','Aguanta hasta tableta.'], patito:['A mi hija le encantó.','Con capa fina queda mejor.'],
     dragon:['Se mueve padrísimo.','Tardó toda la noche, y se llevó 100 gramos.'], cactus:['Se ve carísimo.'], robot:['Sin soportes se le caen los brazos.','Vale la membresía.'], heroe:['¡Idéntico!','Ojo: es solo para uso personal.'], dado:['Cumple.'], barco:['Buen modelo para probar ajustes.'], lampara:['Con soportes de árbol se limpian fácil.','Nueve horas, pero lo vale.'], calavera:['Me salió llena de hilos.','Le bajé 15 grados y quedó limpia.'], pulpo:['Sale moviéndose, parece magia.','No lo jales antes de que enfríe.'], girador:['Gira casi un minuto.'], iman:['Le pegué el imán con una gota de pegamento.'], lapicero:['Aguanta años en mi escritorio.'], florero:['Con agua me goteó. Con flores secas, precioso.'], alebrije:['A cuatro colores es otra cosa.','Quita los soportes con calma.'],
   },
@@ -66,6 +73,22 @@ const D = {
     luz:{ n:'Instalación eléctrica del local', p:1800, solo:true, local:true, txt:'Un circuito propio para las máquinas. Con cuatro o más imprimiendo a la vez, la instalación vieja se bota.' },
     impresora:{ n:'Otra Colibrí Mini usada', p:3500, txt:'El doble de horas de máquina, y el doble de cosas que revisar.' },
   },
+
+  // ---- el año: qué se busca en cada fecha. de y a = [mes, día]; sube = cuántas veces más se busca justo antes
+  empieza:[2026, 8, 7], // el día 1 es lunes 7 de septiembre
+  temporadas:[
+    { id:'patrias', n:'Fiestas patrias', de:[9,8], a:[9,15], fin:'el 15 de septiembre', gente:1.08, sube:{ trompo:2, cactus:1.5, iman:1.4 }, x:'Se antojan los juguetes de antes y lo que se ve mexicano.' },
+    { id:'muertos', n:'Día de Muertos', de:[10,14], a:[11,2], fin:'el 2 de noviembre', gente:1.18, sube:{ calavera:2.4, calabaza:2.6, alebrije:1.7, lampara:1.3 }, x:'Ofrendas, disfraces y adornos. Calaveras y calabazas se venden solas hasta el 2 de noviembre.' },
+    { id:'navidad', n:'Navidad', de:[11,28], a:[12,24], fin:'el 24 de diciembre', gente:1.35, sube:{ esfera:2.8, pinata:2.5, lampara:1.5, marco:1.5, alebrije:1.4, florero:1.4, robot:1.3 }, x:'La mejor época del año. Adornos primero y regalos en la última semana.' },
+    { id:'reyes', n:'Día de Reyes', de:[12,27], a:[1,5], fin:'la noche del 5 de enero', gente:1.25, sube:{ dragon:1.6, robot:2, pulpo:1.8, girador:1.6, trompo:1.8, patito:1.5 }, x:'Juguetes, juguetes y juguetes. Se compra hasta la última noche.' },
+    { id:'cuesta', n:'La cuesta de enero', de:[1,8], a:[1,31], fin:'a fin de enero', gente:.78, paga:.9, sube:{}, x:'Todos gastaron en diciembre. Pasa menos gente y regatea más. Guarda dinero para estas semanas.' },
+    { id:'amor', n:'14 de febrero', de:[2,3], a:[2,14], fin:'el 14 de febrero', gente:1.15, sube:{ rosa:3, llavero:1.6, marco:1.5, lampara:1.4 }, x:'Detalles para regalar. Lo que lleva nombre o viene en pareja vale más.' },
+    { id:'nino', n:'Día del Niño', de:[4,20], a:[4,30], fin:'el 30 de abril', gente:1.2, sube:{ dragon:1.6, pulpo:1.9, girador:1.7, robot:1.8, trompo:1.8, patito:1.6 }, x:'Escuelas y familias buscan regalitos por montón.' },
+    { id:'madres', n:'Día de las Madres', de:[5,1], a:[5,10], fin:'el 10 de mayo', gente:1.2, sube:{ marco:2.3, florero:2.2, rosa:2, cactus:1.8, lampara:1.6 }, x:'Se regala algo bonito para la casa, y se fijan en el acabado.' },
+    { id:'clases', n:'Regreso a clases', de:[8,17], a:[8,31], fin:'a fin de agosto', gente:1.1, sube:{ lapicero:2.4, llavero:1.7, clip:1.6, girador:1.4 }, x:'Cosas para la mochila y el escritorio.' },
+  ],
+  // ---- tienda en línea, con nombre inventado
+  linea:{ n:'Vitrina', max:6, por:.15, fijo:25, desde:299, paqs:[1, 3, 5, 10], plazo:2, sobre:[7, .1], caja:[19, .012], vuelve:45, tarda:5 },
 
   // ---- tu propio local: más espacio, un mostrador y alguien que te ayude
   local:{ renta:900, entra:4500, cuarto:3, cupo:6, L:{ id:'loc', n:'Tu local', paga:1.08, gusta:{ hogar:1.1, juguete:1.1, chico:.9 } } },
@@ -136,6 +159,9 @@ const D = {
     marcas:{ n:'Los escudos tienen dueño', por:'El escudo de un equipo o el logo de una marca están registrados. Venderlos sin permiso te puede costar el puesto.', hacer:'Ofrecer un diseño propio con los mismos colores.' },
     anticipo:{ n:'Primero el anticipo', por:'El material y las horas los pones tú antes de cobrar. Con la familia y los amigos también.', hacer:'Pedir una parte por adelantado, y decirlo desde el principio.' },
     luz:{ n:'Cuánta luz aguanta el lugar', por:'Cada impresora calienta su cama al empezar. Varias juntas en el mismo circuito botan la pastilla y se detiene todo.', hacer:'Poner un circuito propio con un electricista antes de crecer.', url:'https://blog.prusa3d.com/es/como-construir-una-granja-de-impresion-3d-para-empresas-entrevista-con-zac-hartley_118000/' },
+    temporada:{ n:'Lo de temporada tiene fecha', por:'Una esfera vale mucho el 20 de diciembre y casi nada el 26.', hacer:'Imprimir antes, vender hasta el último día y no quedarse con montones.' },
+    comision:{ n:'El cargo fijo se come lo barato', por:'La tienda en línea cobra un porcentaje y además una cantidad fija por venta. En una pieza de $30, casi todo se va en eso.', hacer:'Vender lo chico en paquetes, y subir solo lo que aguanta la comisión.' },
+    empaque:{ n:'Empacar también es parte del trabajo', por:'En el camino lo avientan y lo aplastan. Las partes delgadas son las primeras en romperse.', hacer:'Usar caja con relleno para lo delicado. Cuesta menos que una devolución.' },
     delegar:{ n:'Enseñar antes de delegar', por:'Quien te ayuda solo puede resolver lo que ya sabe. Lo que no, te espera parado.', hacer:'Enseñarle una falla a la vez, empezando por la que más se repite.' },
     lluvia:{ n:'Ver el clima antes de pagar', por:'Con lluvia pasa mucha menos gente, y el lugar cuesta lo mismo.', hacer:'Revisar el pronóstico, y llevar lona.' },
   },
@@ -215,6 +241,9 @@ const D = {
   ],
   // ---- consejos: salen según lo que pasa en el taller. {x} se llena con el dato
   consejos:{
+    temporada:['Falta poco para {x}. Busca qué se vende en esas fechas y empieza a imprimir desde ahora.', 'fechas', 'Ver las fechas'],
+    linea:['Lo que en el barrio ya todos tienen, en otra ciudad no lo conocen. Puedes abrir una tienda en línea sin pagar renta.', 'linea', 'Ver la tienda en línea'],
+    paquetes:['Tienes {x} por enviar. Si se te pasa el plazo, se cancela y baja tu calificación.', 'linea', 'Enviar paquetes'],
     local:['Tu cuarto ya te queda chico y no debes nada. En un local caben seis impresoras y la gente entra a comprar. También se paga renta.', 'local', 'Ver el local'],
     ayuda:['Nadie atiende el mostrador mientras imprimes. Alguien de medio tiempo recoge piezas y vende por ti.', 'local', 'Buscar ayudante'],
     ensena:['Aprendiste a resolver «{x}». Si se lo enseñas a quien te ayuda, lo arregla sin esperarte.', 'local', 'Enseñarle'],
@@ -271,6 +300,7 @@ const D = {
     { k:'cumple', n:'Palabra de honor', x:'Entrega bien cinco encargos.' }, { k:'fijo', n:'Cliente de confianza', x:'Consigue tu primer cliente fijo.', deco:'planta', da:'Una planta' },
     { k:'mes', n:'Un mes completo', x:'Pasa cuatro semanas sin perder tu impresora.', deco:'diploma', da:'Un diploma en la pared' }, { k:'libre', n:'Sin deudas', x:'Termina de pagar tu impresora.', deco:'trofeo', da:'Un trofeo' },
     { k:'dos', n:'Doble turno', x:'Ten dos impresoras.' }, { k:'casos', n:'Detective', x:'Descubre seis fallas distintas.' }, { k:'fama', n:'Todos te conocen', x:'Llega a cuatro estrellas y media de fama.', deco:'alfombra', da:'Una alfombra nueva' },
+    { k:'temp', n:'A tiempo para la fiesta', x:'Vende 15 piezas que se buscan por la temporada.' }, { k:'linea', n:'De aquí a otra ciudad', x:'Cobra tu primera venta en línea.' }, { k:'estrellas', n:'Cinco estrellas', x:'Llega a 4.5 de calificación en línea.' },
     { k:'local', n:'Con la cortina arriba', x:'Renta tu propio local.' }, { k:'equipo', n:'Ya no estás solo', x:'Enséñale tres fallas a quien te ayuda.' }, { k:'seis', n:'Taller lleno', x:'Ten seis impresoras trabajando a la vez.' },
     { k:'colores', n:'A todo color', x:'Vende una pieza de varios colores.' }, { k:'cinco', n:'Cartera de clientes', x:'Ten cuatro negocios como clientes fijos.' }, { k:'sabio', n:'Cuaderno lleno', x:'Junta 24 apuntes.' }, { k:'ahorro', n:'Colchoncito', x:'Junta $15,000 sin deber nada.' },
   ],
