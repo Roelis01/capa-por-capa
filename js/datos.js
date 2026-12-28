@@ -1,7 +1,7 @@
 // Contenido y números del simulador. Precios en pesos, tiempo en minutos, material en gramos.
 {
 const D = {
-  casa:750, sube:[40, 28, 400], /* la vida se encarece: cuánto, cada cuántos días y hasta cuánto */ abono:400, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
+  casa:670, sube:[40, 28, 400], /* la vida se encarece: cuánto, cada cuántos días y hasta cuánto */ abono:400, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
   dias:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
 
   // ---- materiales: temp recomendada, calor = °C a los que se ablanda (aprox.)
@@ -101,6 +101,68 @@ const D = {
     tono:{ n:'Toño', cara:'#1fa35c', sueldo:750, m:12, error:.12, txt:'Vecino, muy rápido y cobra menos. Se le olvida no tocar la cama con los dedos.' },
   },
 
+  // ---- el día de venta: tres ratos, cada uno con otra gente
+  tramos:[
+    { n:'Mañana', x:'Andan de compras y buscan cosas útiles', gusta:{ hogar:1.45, juguete:.75, chico:.85 }, paga:1 },
+    { n:'Mediodía', x:'Llegan familias con niños', gusta:{ hogar:.8, juguete:1.4, chico:1.05 }, paga:1.04 },
+    { n:'Tarde', x:'Quedan los que buscan gangas y detallitos', gusta:{ hogar:.8, juguete:.85, chico:1.45 }, paga:.93 } ],
+  // Situaciones del puesto. {p} es la pieza y {x} su precio. p = qué tan seguro sale bien ('q': depende del acabado).
+  // vende:[cuántas, por cuánto del precio], gente: cambia cuánta gente falta por pasar, pierde: piezas, voz: llamadas que recuperas
+  momentos:[
+    { id:'rompe', h:'«¿Y no se rompe luego luego?»', x:'Una señora le da vueltas a {p}.', ops:[
+      ['Es irrompible, llévesela',.6,{ t:'Se la llevó, pero prometiste de más. Si se rompe, se va a acordar de ti.', vende:[1,1], fama:-.06, mal:1 },{ t:'«Todo se rompe, joven». No te creyó.' }],
+      ['Aguanta, pero no la deje en el carro al sol',.75,{ t:'Le gustó que fueras derecho. El PLA se ablanda con el calor de un carro cerrado.', vende:[1,1], fama:.04 },{ t:'La quería justo para el carro. Quedó en volver.', fama:.02 }],
+      ['Apriétela usted, sin miedo','q',{ t:'La apretó, sonrió y la pagó.', vende:[1,1] },{ t:'Se abrió entre dos capas en su mano. Un acabado feo casi siempre es una pieza débil.', pierde:1, mal:1 }]] },
+    { id:'mayoreo', n:5, h:'«Quiero cinco iguales»', x:'Son para un salón de clases. Pregunta en cuánto le dejas cinco de {p}. Una sola está en {x}.', ops:[
+      ['Al mismo precio cada una',.3,{ t:'No le pareció caro. ¡Cinco de un jalón!', vende:[5,1] },{ t:'Se llevó una, para ver.', vende:[1,1] }],
+      ['Págueme cuatro y llévese cinco',.72,{ t:'Trato hecho. Ganas menos por pieza, pero vendiste cinco de una vez.', vende:[5,.8] },{ t:'Lo iba a consultar. No regresó.' }],
+      ['A mitad de precio, para que se acaben',.97,{ t:'Dijo que sí al instante. Cuando aceptan tan rápido, casi siempre había para pedir más.', vende:[5,.5] },{ t:'Le hablaron por teléfono y se fue.' }]] },
+    { id:'cambio', h:'Te pagan con un billete de 500', x:'Quieren {p}, en {x}, y no traes cambio.', ops:[
+      ['Correr con el de los jugos por cambio',1,{ t:'Vendiste, pero dejaste solo el puesto un rato. Conviene traer cambio de casa.', vende:[1,1], gente:.9 }],
+      ['Pedirle que transfiera',.62,{ t:'Llegó la transferencia. Venta cerrada.', vende:[1,1] },{ t:'No había señal entre tantas lonas. Se cansó de esperar.', gente:.96 }],
+      ['Que lo pague al rato, de regreso',.35,{ t:'Regresó y te pagó completo.', vende:[1,1] },{ t:'Ya no volvió a pasar.' }]] },
+    { id:'viento', h:'Se soltó el aire', x:'La lona truena y las piezas empiezan a bailar en la mesa.', ops:[
+      ['Seguir vendiendo, ahorita se quita',.45,{ t:'Se quitó solo. Tuviste suerte.' },{ t:'Una ráfaga tiró {p} al piso.', pierde:2, mal:1 }],
+      ['Amarrar bien la lona',1,{ t:'Perdiste unos minutos, pero ya no se mueve nada.', gente:.92 }],
+      ['Detener las piezas con rollos de filamento',.78,{ t:'Funcionó, y dos personas preguntaron qué eran esos rollos.', gente:1.05 },{ t:'Un rollo rodó y se llevó una pieza.', pierde:1, mal:1 }]] },
+    { id:'vecina', h:'«¿Me cuidas mi puesto tantito?»', x:'La señora de las plantas tiene que ir al baño.', ops:[
+      ['Claro, vaya',.75,{ t:'Regresó agradecida y te mandó a sus clientas.', gente:1.12, fama:.02 },{ t:'Se tardó media hora. Ni modo, así se hacen vecinos.', gente:.92, fama:.02 }],
+      ['Ahorita no puedo',1,{ t:'Lo entendió, pero no te va a recomendar.', fama:-.02 }]] },
+    { id:'video', h:'«Hago videos de tianguis»', x:'Un muchacho quiere grabar tu puesto y te pide {p} de regalo.', ops:[
+      ['Regalársela',.6,{ t:'Lo subió ahí mismo y empezó a llegar gente.', pierde:1, gente:1.3, fama:.03 },{ t:'El video lo vieron su mamá y tres amigos.', pierde:1, mal:1 }],
+      ['Que grabe, pero sin regalo',.45,{ t:'Le gustó cómo se ve la mesa y lo grabó de todos modos.', gente:1.14 },{ t:'Se fue al puesto de enfrente.' }],
+      ['No, gracias',1,{ t:'Seguiste en lo tuyo.' }]] },
+    { id:'internet', h:'«En internet está a la mitad»', x:'Te enseña en su celular algo parecido a {p}.', ops:[
+      ['Aquí la ve, la toca y se la lleva hoy','q',{ t:'La comparó en la mano y se la llevó. Un buen acabado se defiende solo.', vende:[1,1] },{ t:'La miró de cerca, vio las capas y la dejó.' }],
+      ['Se la dejo a ese precio',.92,{ t:'Se la llevó. Vendiste, aunque casi no te quedó nada.', vende:[1,.55] },{ t:'Ni así. Solo quería comparar.' }],
+      ['La hago yo, y si falla se la cambio',.55,{ t:'Eso no se lo da internet. Pagó completo.', vende:[1,1], fama:.03 },{ t:'Lo va a pensar.' }]] },
+    { id:'nino', tag:['juguete','chico'], h:'«Es para mi niña de dos años»', x:'Un papá ya trae {p} en la mano.', ops:[
+      ['Sí, sin problema',1,{ t:'Se la llevó, pero una pieza chica no es para una niña de dos años. Eso le puede costar caro a ella y a ti.', vende:[1,1], fama:-.12, mal:1 }],
+      ['Tiene partes chicas, mejor para más grandes',.45,{ t:'Te dio las gracias y la compró para su sobrino de ocho.', vende:[1,1], fama:.06 },{ t:'No compró, pero le contó a su esposa que aquí sí avisan.', fama:.06 }]] },
+    { id:'cobro', h:'«Vengo por la cooperación»', x:'Un señor pide 20 pesos para la basura. No trae gafete.', ops:[
+      ['Darle los 20',1,{ t:'Los guardó sin decir nada. La basura sí la recogieron.', paga:20 }],
+      ['¿Me da un recibo?',.6,{ t:'Dijo que luego lo traía. No volvió.' },{ t:'Sí traía recibo, y de mala gana. Pagaste.', paga:20 }],
+      ['No, ya pagué mi lugar',.4,{ t:'Alzó los hombros y siguió con el de junto.' },{ t:'Era de la mesa directiva. Te puso dos cajas enfrente un buen rato.', gente:.85, mal:1 }]] },
+    { id:'copia', h:'Otro puesto vende lo mismo', x:'A tres lonas de aquí también tienen {p}, a menor precio que el tuyo.', ops:[
+      ['Igualar su precio por hoy',.8,{ t:'Vendiste una, con menos ganancia. Al rato él la bajó otra vez.', vende:[1,.7] },{ t:'Él la bajó más. Así nadie gana.' }],
+      ['Poner otra cosa al frente',1,{ t:'Ahora se detienen por algo que él no tiene.', frente:1, gente:1.05 }],
+      ['Quedarme igual',.5,{ t:'Varios compararon y regresaron contigo.', vende:[1,1] },{ t:'Unos cuantos se quedaron allá.', gente:.92 }]] },
+    { id:'ronda', h:'Alguien ronda mucho tu mesa', x:'Un muchacho ya pasó tres veces, mira {p} y no pregunta nada.', ops:[
+      ['Saludarlo y ofrecerle ayuda',.6,{ t:'Le daba pena preguntar. Se la llevó.', vende:[1,1] },{ t:'Dijo «solo estoy viendo» y se fue.' }],
+      ['No hacerle caso',.5,{ t:'Solo estaba esperando a alguien.' },{ t:'Cuando volteaste, ya no estaba él ni la pieza.', pierde:1, mal:1 }],
+      ['Jalar todo hacia mí',1,{ t:'No faltó nada, pero la mesa se ve cerrada y se acerca menos gente.', gente:.92 }]] },
+    { id:'como', h:'«¿Y esto cómo lo hacen?»', x:'Se juntó un grupito frente a la mesa.', ops:[
+      ['Es secreto del negocio',1,{ t:'Se rieron y siguieron caminando.' }],
+      ['Enseñarles las capas con una pieza',.6,{ t:'Se quedaron viendo las líneas de cada capa. Una se llevó la muestra.', vende:[1,1], fama:.04 },{ t:'Aprendieron mucho y no compraron nada. Ya saben quién eres.', fama:.05, gente:.95 }],
+      ['Darles mi número para encargos',.7,{ t:'Lo guardaron dos. Así empiezan los clientes.', fama:.05 },{ t:'Uno lo apuntó en una servilleta y se le voló.' }]] },
+  ],
+  // ---- comer en el puesto: nombre, precio y cuántas llamadas recuperas. Precios de calle en 2026: tamal 25, taco de guisado 16, torta 80
+  antojos:[
+    [['Un tamal',25,0],['Tres tacos de canasta',50,1],['Una torta con agua',95,3]],
+    [['Un elote',30,0],['Tres tacos de guisado',50,1],['Tacos de guisado con agua',70,2]],
+    [['Una quesadilla',30,0],['Tamal con atole',45,1],['Una torta con refresco',100,3]],
+  ],
+  antojosBazar:[['Un café con pan',60,0],['Un sándwich',95,1],['Baguette con agua de sabor',130,3]],
   // ---- lugares: dia 0 = lunes. gente = personas que pasan cerca
   lugares:[
     { id:'mie', dia:2, n:'Tianguis del miércoles', gusta:{ hogar:1.35, juguete:.75, chico:1 }, quien:'Pasan sobre todo vecinas y vecinos que buscan cosas útiles.', sitios:[['Orilla',100,34],['Pasillo',180,54]] },
