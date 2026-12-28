@@ -62,7 +62,17 @@ const D = {
     secador:{ n:'Secador de filamento', p:850, solo:true, txt:'Seca un rollo en 8 horas sin ocupar la impresora.' },
     lona:{ n:'Lona para el puesto', p:220, solo:true, txt:'Si llueve, tu puesto no se queda vacío.' },
     multi:{ n:'Colibrí Color', p:11000, txt:'Cama de 25 cm y cambio de color solo. Cabe casi el doble. Para imprimir a color necesitas rollos de dos colores o más.' },
+    cab:{ n:'Colibrí Quinteto', p:30000, txt:'Cinco cabezales, uno por color. Casi no tira material al cambiar y va una cuarta parte más rápido. Aquí una sola pieza a color ya deja.' },
+    luz:{ n:'Instalación eléctrica del local', p:1800, solo:true, local:true, txt:'Un circuito propio para las máquinas. Con cuatro o más imprimiendo a la vez, la instalación vieja se bota.' },
     impresora:{ n:'Otra Colibrí Mini usada', p:3500, txt:'El doble de horas de máquina, y el doble de cosas que revisar.' },
+  },
+
+  // ---- tu propio local: más espacio, un mostrador y alguien que te ayude
+  local:{ renta:900, entra:4500, cuarto:3, cupo:6, L:{ id:'loc', n:'Tu local', paga:1.08, gusta:{ hogar:1.1, juguete:1.1, chico:.9 } } },
+  turno:[10, 18],
+  ayudantes:{
+    nayeli:{ n:'Nayeli', cara:'#8a5bd0', sueldo:1150, m:25, error:.03, txt:'Estudia diseño. Va despacio, pero deja todo limpio y casi nunca rompe una pieza.' },
+    tono:{ n:'Toño', cara:'#1fa35c', sueldo:750, m:12, error:.12, txt:'Vecino, muy rápido y cobra menos. Se le olvida no tocar la cama con los dedos.' },
   },
 
   // ---- lugares: dia 0 = lunes. gente = personas que pasan cerca
@@ -125,6 +135,8 @@ const D = {
     detalle:{ n:'Capa fina para lo que se mira de cerca', por:'Las líneas de cada capa se notan más en superficies suaves y a corta distancia.', hacer:'Usar una capa de 0.12, aunque tarde más, y cobrar ese tiempo.' },
     marcas:{ n:'Los escudos tienen dueño', por:'El escudo de un equipo o el logo de una marca están registrados. Venderlos sin permiso te puede costar el puesto.', hacer:'Ofrecer un diseño propio con los mismos colores.' },
     anticipo:{ n:'Primero el anticipo', por:'El material y las horas los pones tú antes de cobrar. Con la familia y los amigos también.', hacer:'Pedir una parte por adelantado, y decirlo desde el principio.' },
+    luz:{ n:'Cuánta luz aguanta el lugar', por:'Cada impresora calienta su cama al empezar. Varias juntas en el mismo circuito botan la pastilla y se detiene todo.', hacer:'Poner un circuito propio con un electricista antes de crecer.', url:'https://blog.prusa3d.com/es/como-construir-una-granja-de-impresion-3d-para-empresas-entrevista-con-zac-hartley_118000/' },
+    delegar:{ n:'Enseñar antes de delegar', por:'Quien te ayuda solo puede resolver lo que ya sabe. Lo que no, te espera parado.', hacer:'Enseñarle una falla a la vez, empezando por la que más se repite.' },
     lluvia:{ n:'Ver el clima antes de pagar', por:'Con lluvia pasa mucha menos gente, y el lugar cuesta lo mismo.', hacer:'Revisar el pronóstico, y llevar lona.' },
   },
 
@@ -203,6 +215,10 @@ const D = {
   ],
   // ---- consejos: salen según lo que pasa en el taller. {x} se llena con el dato
   consejos:{
+    local:['Tu cuarto ya te queda chico y no debes nada. En un local caben seis impresoras y la gente entra a comprar. También se paga renta.', 'local', 'Ver el local'],
+    ayuda:['Nadie atiende el mostrador mientras imprimes. Alguien de medio tiempo recoge piezas y vende por ti.', 'local', 'Buscar ayudante'],
+    ensena:['Aprendiste a resolver «{x}». Si se lo enseñas a quien te ayuda, lo arregla sin esperarte.', 'local', 'Enseñarle'],
+    fila:['Cuando una impresora está ocupada, puedes dejar formada la siguiente pieza. Empieza sola en cuanto recoges.', 'cuarto', 'Entendido'],
     faltaPago:['Te faltan {x} para los pagos del domingo. Mira qué puedes entregar o vender antes.', 'vender', 'Ver dónde vender'],
     vence:['El pedido de {x} se entrega mañana y todavía no está completo.', 'mensajes', 'Ver el pedido'],
     resurte:['{x} quiere volver a pedirte. Contéstale antes de que busque a otro.', 'mensajes', 'Contestar'],
@@ -255,6 +271,7 @@ const D = {
     { k:'cumple', n:'Palabra de honor', x:'Entrega bien cinco encargos.' }, { k:'fijo', n:'Cliente de confianza', x:'Consigue tu primer cliente fijo.', deco:'planta', da:'Una planta' },
     { k:'mes', n:'Un mes completo', x:'Pasa cuatro semanas sin perder tu impresora.', deco:'diploma', da:'Un diploma en la pared' }, { k:'libre', n:'Sin deudas', x:'Termina de pagar tu impresora.', deco:'trofeo', da:'Un trofeo' },
     { k:'dos', n:'Doble turno', x:'Ten dos impresoras.' }, { k:'casos', n:'Detective', x:'Descubre seis fallas distintas.' }, { k:'fama', n:'Todos te conocen', x:'Llega a cuatro estrellas y media de fama.', deco:'alfombra', da:'Una alfombra nueva' },
+    { k:'local', n:'Con la cortina arriba', x:'Renta tu propio local.' }, { k:'equipo', n:'Ya no estás solo', x:'Enséñale tres fallas a quien te ayuda.' }, { k:'seis', n:'Taller lleno', x:'Ten seis impresoras trabajando a la vez.' },
     { k:'colores', n:'A todo color', x:'Vende una pieza de varios colores.' }, { k:'cinco', n:'Cartera de clientes', x:'Ten cuatro negocios como clientes fijos.' }, { k:'sabio', n:'Cuaderno lleno', x:'Junta 24 apuntes.' }, { k:'ahorro', n:'Colchoncito', x:'Junta $15,000 sin deber nada.' },
   ],
   mini:{ tope:60, min:60, porPieza:1.5 },

@@ -2,17 +2,17 @@
 {
 const D = typeof module !== 'undefined' ? require('./datos.js') : self.DATOS;
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), r5 = x => Math.max(5, Math.round(x / 5) * 5), num = (x, a, b, d = a) => Number.isFinite(x) ? cl(x, a, b) : d;
-const NORMAL = { capa:.2, vel:1, par:2, rel:15, sop:false, temp:0, pos:'acostada' };
+const MAQ = ['impresora', 'multi', 'cab'], NORMAL = { capa:.2, vel:1, par:2, rel:15, sop:false, temp:0, pos:'acostada' };
 
 class Taller {
   constructor(g, semilla) { this.ev = []; this.s = Taller.limpiar(g) || Taller.nuevo(semilla); }
   static nuevo(semilla = (Date.now() ^ Math.random() * 1e9) >>> 0) {
     const s = { v:1, rnd:semilla >>> 0 || 1, dia:1, min:7 * 60, dinero:D.inicio, deuda:D.deuda, fama:2.5, atraso:0, remates:0, nivel:'auto', armada:false,
       maq:[Taller.maquina(1, true)], rollos:[{ id:1, mat:'pla', col:0, g:420, hum:.62, marca:'usado' }], idn:2, cosas:{ alcohol:2 }, stock:[], precios:{}, socio:{}, basura:0,
-      pend:[], encargos:[], salida:[], cola:0, cuaderno:{}, avisos:[], vend:{}, libro:[], clima:[], mini:{ dia:0, hoy:0, mejor:0 }, emp:{}, cobrar:[], resurte:[], publi:null, moda:null, evento:null, evDia:3, conoce:{}, vio:[], metas:{}, rec:{}, consejo:null, vistos:{}, guia:{}, casos:[], perfil:null, fin:false };
+      pend:[], encargos:[], salida:[], cola:0, cuaderno:{}, avisos:[], vend:{}, libro:[], clima:[], mini:{ dia:0, hoy:0, mejor:0 }, emp:{}, cobrar:[], resurte:[], publi:null, moda:null, evento:null, evDia:3, conoce:{}, vio:[], metas:{}, rec:{}, local:null, ayuda:null, consejo:null, vistos:{}, guia:{}, casos:[], perfil:null, fin:false };
     const t = Object.create(Taller.prototype); t.s = s; t.ev = []; for (let i = 0; i < 10; i++) t.climaNuevo(); return s;
   }
-  static maquina(id, floja, multi) { return { id, n:multi ? 'Colibrí Color' : 'Colibrí Mini', multi:!!multi, floja:!!floja, sucia:.12, boq:.12, usos:0, h:0, trabajo:null, listo:null, falla:null }; }
+  static maquina(id, floja, multi, cab) { return { id, n:cab ? 'Colibrí Quinteto' : multi ? 'Colibrí Color' : 'Colibrí Mini', multi:!!multi || !!cab, cab:!!cab, fila:[], floja:!!floja, sucia:.12, boq:.12, usos:0, h:0, trabajo:null, listo:null, falla:null }; }
   // Mismo material, color y calidad: se suman. La humedad queda promediada según los gramos
   static igual(L, r) { return L.find(x => x.mat === r.mat && x.col === r.col && (x.marca === 'barato') === (r.marca === 'barato')); }
   static suma(k, r) { k.hum = (k.hum * k.g + r.hum * r.g) / (k.g + r.g); k.g += r.g; if (k.marca !== 'barato') k.marca = 'bueno'; }
@@ -22,10 +22,12 @@ class Taller {
     for (const k of ['cosas','precios','socio','cuaderno','vend','guia','mini','emp','vistos','conoce','metas','rec']) if (!s[k] || typeof s[k] !== 'object') s[k] = f[k];
     s.mini = { ...f.mini, ...s.mini };
     for (const k of ['rollos','pend','encargos','cobrar','resurte','salida','avisos','libro','clima','casos','vio']) if (!Array.isArray(s[k])) s[k] = f[k];
+    for (const k of ['local','ayuda']) if (s[k] && typeof s[k] !== 'object') s[k] = null; if (s.ayuda && !D.ayudantes[s.ayuda.k]) s.ayuda = null; if (s.ayuda && !s.ayuda.sabe) s.ayuda.sabe = {};
+    for (const q of s.maq) { q.cab = !!q.cab; q.fila = Array.isArray(q.fila) ? q.fila.filter(x => x && D.pieza(x.id)) : []; }
     s.stock = s.stock.filter(x => x && D.pieza(x.id) && x.n > 0); for (const k of s.stock) if (k.mala === undefined) k.mala = k.q < 46; s.rollos = s.rollos.filter(r => r && D.mats[r.mat] && r.g > 0);
     // Partidas de antes: junta los rollos repetidos y corrige a quién apunta cada trabajo
     for (const q of s.maq) if (q.falla && q.falla.tira === undefined) q.falla.tira = !!q.falla.enc; const era = {}; for (const r of s.rollos.splice(0)) { const k = Taller.igual(s.rollos, r); if (k) { Taller.suma(k, r); era[r.id] = k.id; } else s.rollos.push(r); }
-    const va = o => { if (o && era[o.rollo]) o.rollo = era[o.rollo]; if (o && o.rollos) for (const x of o.rollos) if (era[x[0]]) x[0] = era[x[0]]; }; va(s.secando); for (const q of s.maq) { va(q.trabajo); va(q.falla); va(q.listo); } return s;
+    const va = o => { if (o && era[o.rollo]) o.rollo = era[o.rollo]; if (o && o.rollos) for (const x of o.rollos) if (era[x[0]]) x[0] = era[x[0]]; }; va(s.secando); for (const q of s.maq) { va(q.trabajo); va(q.falla); va(q.listo); q.fila.forEach(va); } return s;
   }
   rnd() { let t = this.s.rnd = (this.s.rnd + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   climaNuevo() { const r = this.rnd(), c = r < .56 ? 'sol' : r < .78 ? 'nubes' : 'lluvia'; this.s.clima.push({ c, dice:this.rnd() < .8 ? c : ['sol','nubes','lluvia'][Math.floor(this.rnd() * 3)] }); }
@@ -45,14 +47,17 @@ class Taller {
 
   // ---- tiempo ----
   puede(m) { return this.s.min + m <= D.tope; }
-  avanzar(m) {
+  avanzar(m) { // con ayudante, el tiempo corre de a poco para que vaya trabajando
+    if (this.quieto) return; if (!this.s.ayuda) return this.corre(m); while (m > 0) { const p = Math.min(15, m); this.corre(p); m -= p; this.trabaja(); }
+  }
+  corre(m) {
     const s = this.s; s.min += m;
     for (const q of s.maq) { const j = q.trabajo; if (j && j.modo === 'secar') { j.falta -= m; if (j.falta <= 0) { const r = s.rollos.find(x => x.id === j.rollo); if (r) r.hum = .06; q.trabajo = null; this.ev.push({ t:'seco', maq:q.id }); } }
       else if (j) { let u = m; if (j.pausa) { const z = Math.min(j.pausa, u); j.pausa -= z; u -= z; } j.va += u; if (j.va >= j.dura * (j.corta || 1)) this.terminar(q); } }
     if (s.secando) { s.secando.falta -= m; if (s.secando.falta <= 0) { const r = s.rollos.find(x => x.id === s.secando.rollo); if (r) r.hum = .06; s.secando = null; this.ev.push({ t:'seco' }); } }
   }
   dormir() {
-    const s = this.s, hasta = 24 * 60 + D.dormir - s.min; this.avanzar(hasta); s.min = D.dormir; const llueve = this.climaDe().c === 'lluvia'; const cierre = s.dia; s.dia++; this.climaNuevo();
+    const s = this.s, hasta = 24 * 60 + D.dormir - s.min; this.mostrador(); this.avanzar(hasta); s.min = D.dormir; const llueve = this.climaDe().c === 'lluvia'; const cierre = s.dia; s.dia++; this.climaNuevo();
     for (const r of s.rollos) r.hum = cl(r.hum + (s.cosas.caja ? .006 : llueve ? .075 : .035) * D.mats[r.mat].hum, 0, 1);
     for (const k in s.vend) { s.vend[k] *= .9; if (s.vend[k] < .1) delete s.vend[k]; }
     for (const e of s.encargos.slice()) if (s.dia > e.vence) this.vencido(e);
@@ -66,21 +71,57 @@ class Taller {
   // Metas: se anotan solas en cuanto se cumplen
   cumple(k) {
     const s = this.s, L = s.stock.filter(x => D.piezas[x.id] && !x.enc); return !!({ primera:() => s.stock.length || s.libro.some(l => l[1] === 'ventas'), causa:() => s.casos.some(c => c[2]), variado:() => new Set(L.map(x => x.id)).size >= 6, puesto:() => s.rec.tian >= 600, cumple:() => Object.values(s.conoce).reduce((a, x) => a + x, 0) >= 5, fijo:() => Object.values(s.emp).some(e => e.cliente),
-      mes:() => s.dia > 28 && !s.remates, libre:() => s.deuda <= 0, dos:() => s.maq.length > 1, casos:() => new Set(s.casos.filter(c => c[2]).map(c => c[1])).size >= 6, fama:() => s.fama >= 4.5, colores:() => s.rec.color, cinco:() => Object.values(s.emp).filter(e => e.cliente).length >= 4, sabio:() => Object.keys(s.cuaderno).length >= 24, ahorro:() => s.dinero >= 15000 && s.deuda <= 0 }[k] || (() => 0))();
+      local:() => s.local, equipo:() => s.ayuda && Object.keys(s.ayuda.sabe).length >= 3, seis:() => s.maq.filter(q => q.trabajo && !q.trabajo.modo).length >= 6, mes:() => s.dia > 28 && !s.remates, libre:() => s.deuda <= 0, dos:() => s.maq.length > 1, casos:() => new Set(s.casos.filter(c => c[2]).map(c => c[1])).size >= 6, fama:() => s.fama >= 4.5, colores:() => s.rec.color, cinco:() => Object.values(s.emp).filter(e => e.cliente).length >= 4, sabio:() => Object.keys(s.cuaderno).length >= 24, ahorro:() => s.dinero >= 15000 && s.deuda <= 0 }[k] || (() => 0))();
   }
   revisaMetas() { for (const m of D.metas) if (!this.s.metas[m.k] && this.cumple(m.k)) { this.s.metas[m.k] = this.s.dia; this.ev.push({ t:'meta', k:m.k }); } }
   // Fin de semana: casa y abono. Si no alcanza, primero se atrasa el abono y luego se remata. Con dos abonos seguidos sin pagar, se llevan la impresora.
   cobros(cierre) {
     const s = this.s, w = { t:'semana', n:cierre / 7, antes:s.dinero, casa:D.casa, abono:Math.min(D.abono, s.deuda), pasos:[] };
     this.mover('casa', -D.casa, 'Gastos de la casa', cierre);
+    if (s.local) { if (s.dinero >= D.local.renta) { this.mover('renta', -D.local.renta, 'Renta del local', cierre); w.renta = D.local.renta; s.local.debe = 0; } else { s.local.debe++; w.pasos.push(s.local.debe < 2 ? 'No alcanzó para la renta del local. Si el próximo domingo tampoco pagas, te lo quitan.' : 'Debías dos semanas de renta y perdiste el local. Vuelves a trabajar en tu cuarto.'); if (s.local.debe >= 2) this.cierraLocal(w, cierre); } }
+    if (s.ayuda) { const A = D.ayudantes[s.ayuda.k], x = this.sueldo(cierre); if (s.dinero >= x) { this.mover('sueldo', -x, 'Sueldo de ' + A.n, cierre); w.sueldo = x; w.quien = A.n; } else { s.ayuda = null; w.pasos.push(`No alcanzó para el sueldo de ${A.n} y buscó otro trabajo.`); } }
     if (s.dinero >= w.abono) { this.mover('deuda', -w.abono, 'Abono de la impresora', cierre); s.deuda -= w.abono; s.atraso = 0; } else if (w.abono) { s.atraso = (s.atraso || 0) + 1; const x = Math.round(D.abono * .15); s.deuda += x; w.abono = 0; w.pasos.push(`No alcanzó para el abono. Tu deuda subió $${x}.${s.atraso < 2 ? ' Si el próximo domingo tampoco lo pagas, se llevan tu impresora.' : ''}`); }
     if (s.dinero < 0) { let x = 0, n = 0; for (const p of s.stock) if (!p.enc) { x += p.n * (D.piezas[p.id] ? D.piezas[p.id].ref : 10) * .4 * (p.q / 80); n += p.n; } x = Math.round(x); if (x > 0) { s.stock = s.stock.filter(p => p.enc); this.mover('remate', x, 'Remate de piezas', cierre); w.pasos.push(`Remataste ${n} piezas en $${x} para completar la casa.`); } }
-    if (s.dinero < 0 && s.maq.length > 1) { const q = s.maq.pop(), x = q.multi ? 7000 : 2000; this.mover('remate', x, 'Venta de una impresora', cierre); w.pasos.push(`Vendiste tu ${q.n} en $${x.toLocaleString('es-MX')}.`); }
+    if (s.dinero < 0 && s.maq.length > 1) { const q = s.maq.pop(), x = this.vale(q); this.mover('remate', x, 'Venta de una impresora', cierre); w.pasos.push(`Vendiste tu ${q.n} en $${x.toLocaleString('es-MX')}.`); }
     const vendida = s.dinero < 0; if (vendida) { s.remates++; s.atraso = 0; this.mover('remate', 1900, 'Venta de la impresora', cierre); s.deuda += 1500; const id = s.maq[0].id; s.maq = [Taller.maquina(id, false)]; s.maq[0].sucia = .3; s.maq[0].boq = .35; w.pasos.push('Vendiste tu impresora en $1,900. Tu primo te prestó otra, más gastada, y le debes $1,500.'); }
-    if (!vendida && s.atraso >= 2) { const q = s.maq.shift(), x = Math.min(s.deuda, q.multi ? 7000 : 1900), sola = !s.maq.length; s.remates++; s.atraso = 0; s.deuda -= x; if (sola) { s.deuda += 1500; const m = Taller.maquina(q.id, false); m.sucia = .3; m.boq = .35; s.maq = [m]; } w.pasos.push(`Juntaste dos abonos sin pagar y se llevaron tu ${q.n}. Te descontaron $${x.toLocaleString('es-MX')} de la deuda.${sola ? ' Tu primo te prestó otra, más gastada, y le debes $1,500.' : ''}`); }
+    if (!vendida && s.atraso >= 2) { const q = s.maq.shift(), x = Math.min(s.deuda, q.multi ? this.vale(q) : 1900), sola = !s.maq.length; s.remates++; s.atraso = 0; s.deuda -= x; if (sola) { s.deuda += 1500; const m = Taller.maquina(q.id, false); m.sucia = .3; m.boq = .35; s.maq = [m]; } w.pasos.push(`Juntaste dos abonos sin pagar y se llevaron tu ${q.n}. Te descontaron $${x.toLocaleString('es-MX')} de la deuda.${sola ? ' Tu primo te prestó otra, más gastada, y le debes $1,500.' : ''}`); }
     if (s.dinero < 0) { const x = Math.ceil(-s.dinero / 50) * 50 + 100; s.deuda += x; this.mover('prestamo', x, 'Préstamo familiar', cierre); w.pasos.push(`Tu familia te prestó $${x} para la comida.`); }
     w.queda = s.dinero; w.deuda = s.deuda; this.ev.push(w);
   }
+  // ---- el local y quien te ayuda ----
+  vale(q) { return q.cab ? 19000 : q.multi ? 7000 : 2000; } // lo que dan por una impresora usada
+  cupo() { return this.s.local ? D.local.cupo : D.local.cuarto; }
+  sueldo(dia = this.s.dia + 6 - this.dsem) { const a = this.s.ayuda; return a ? Math.round(D.ayudantes[a.k].sueldo * Math.min(1, (dia - a.dia + 1) / 7)) : 0; } // la primera semana, solo los días que vino
+  pago(ab = this.s.deuda) { return D.casa + Math.min(D.abono, ab) + (this.s.local ? D.local.renta : 0) + this.sueldo(); }
+  rentar() { const s = this.s; if (s.local) return 'Ya tienes local'; if (s.deuda > 0) return 'Primero termina de pagar tu impresora'; if (s.dinero < D.local.entra) return 'No te alcanza'; if (!this.puede(180)) return 'Ya es muy tarde para mudarte'; this.mover('equipo', -D.local.entra, 'Entrada del local'); s.local = { abre:1, debe:0, dia:s.dia, vend:0 }; this.avanzar(180); return ''; }
+  cierraLocal(w, dia = this.s.dia) { const s = this.s; if (!s.local) return; s.local = null; s.ayuda = null; delete s.cosas.luz; while (s.maq.length > D.local.cuarto) { const q = s.maq.pop(), x = this.vale(q); this.mover('remate', x, 'Venta de una impresora', dia); if (w) w.pasos.push(`Vendiste tu ${q.n} en $${x.toLocaleString('es-MX')} porque ya no cabe.`); } }
+  venderMaq(id) { const s = this.s, q = s.maq.find(x => x.id === id); if (!q || s.maq.length < 2 || !this.libre(q)) return null; const x = this.vale(q); s.maq = s.maq.filter(m => m !== q); this.mover('remate', x, 'Venta de una impresora'); this.avanzar(60); return x; }
+  contratar(k) { const s = this.s; if (!s.local) return 'Necesitas un local'; if (s.ayuda) return 'Ya tienes quien te ayude'; s.ayuda = { k, sabe:{}, dia:s.dia, ocup:0, hizo:0 }; this.avanzar(30); return ''; }
+  despedir() { const x = this.s.ayuda && Math.min(Math.max(0, this.s.dinero), this.sueldo(this.s.dia - this.dsem + 6) * Math.min(1, (this.dsem + 1) / 6)); if (x) this.mover('sueldo', -x, 'Sueldo de ' + D.ayudantes[this.s.ayuda.k].n); this.s.ayuda = null; } // se le paga lo que ya trabajó
+  enTurno() { return this.dsem < 6 && this.s.min >= D.turno[0] * 60 && this.s.min < D.turno[1] * 60; }
+  porEnsenar() { const a = this.s.ayuda; return a ? Object.keys(D.fallas).filter(k => this.sabe(k) && !a.sabe[k]) : []; }
+  ensenar(k) { const a = this.s.ayuda; if (!a || !this.porEnsenar().includes(k)) return 'Primero apréndelo tú'; if (!this.enTurno()) return 'Llega de lunes a sábado, de 10 a 6'; this.avanzar(30); a.sabe[k] = 1; this.anotar('delegar'); return ''; }
+  trabaja() { // lo que hace por su cuenta: recoger, volver a poner, limpiar y arreglar lo que ya le enseñaste
+    const s = this.s, a = s.ayuda, ya = s.dia * 1440 + s.min; if (!a || !this.enTurno() || ya < a.ocup) return; const A = D.ayudantes[a.k], di = x => this.ev.push({ t:'ayuda', ...x }); let m = 0; this.quieto = true;
+    for (const q of s.maq) {
+      if (q.falla && a.sabe[q.falla.causa]) { const c = q.falla.causa, k = D.fallas[c].arreglo, B = D.arreglos[k]; if (B.usa && !(s.cosas[B.usa] > 0)) continue; const r = q.falla.rollo; q.falla.tira = true; this.suelta(q); this.aplica(q, k, r); di({ k:'arreglo', causa:c }); m = B.m + 10; }
+      else if (q.listo) { const o = q.listo; if (this.rnd() < A.error * (1 - Math.min(.6, a.hizo * .004))) { o.n--; di({ k:'rompe', id:o.id }); } if (o.n > 0) this.recoger(q.id); else { q.listo = null; this.sigue(q); } if (a.k === 'tono') q.sucia = cl(q.sucia + .035, 0, 1); m = A.m; a.hizo++; }
+      else if (this.libre(q) && q.sucia > .3 && a.sabe.sucia && s.cosas.alcohol > 0) { this.aplica(q, 'limpiar'); m = 15; }
+      else if (this.libre(q) && q.boq > .4 && a.sabe.tapada) { this.aplica(q, 'destapar'); m = 30; }
+      else if (this.libre(q) && q.fila.length && this.sigue(q)) m = A.m;
+      if (m) break; }
+    this.quieto = false; if (m) a.ocup = ya + m;
+  }
+  mostrador() { // lo que se vendió hoy en el local mientras hacías otras cosas
+    const s = this.s; if (!s.local || !s.local.abre || this.dsem > 5) return; const L = D.local.L; this.v = { L, n:L.n, quedan:Math.round((11 + s.fama * 2.7) * (s.ayuda ? 1 : .45) * (this.climaDe().c === 'lluvia' ? .7 : 1) * (.8 + this.rnd() * .4)), total:0, fuera:true, cat:'local', ventas:[], perdidas:{}, regateos:9, van:0, vio:{} };
+    while (this.visita()); const V = this.v.ventas; this.v = null; const n = V.reduce((a, x) => a + x[1], 0), x = V.reduce((a, x) => a + x[2], 0); s.local.vend = x; if (n) this.ev.push({ t:'mostrador', n, x });
+  }
+  // ---- la fila: lo que sigue en cada impresora ----
+  encola(maq, id, rollo, aj, n, enc) { const q = this.s.maq.find(x => x.id === maq), r = this.s.rollos.find(x => x.id === rollo); if (!q || !r) return 'No tienes ese rollo'; if (q.fila.length >= 4) return 'En la fila caben cuatro'; n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); q.fila.push({ id, rollo, mat:r.mat, col:r.col, a:aj, n, enc:enc || null }); return ''; }
+  sigue(q) { // empieza lo primero de la fila; si no se puede, dice por qué y espera
+    const s = this.s; q.fila = q.fila.filter(f => !f.enc || s.encargos.some(o => o.id === f.enc)); const f = q.fila[0]; if (!f || !this.libre(q)) return false; const r = s.rollos.find(x => x.id === f.rollo) || s.rollos.find(x => x.mat === f.mat && x.col === f.col); if (!r) { f.no = `Se acabó el ${D.mats[f.mat].n} ${D.colores[f.col][0].toLowerCase()}`; return false; }
+    const no = this.imprimir(q.id, f.id, r.id, f.a, f.n, f.enc, true); if (no) { f.no = no; return false; } q.fila.shift(); return true; }
+  quitaFila(maq, i) { const q = this.s.maq.find(x => x.id === maq); if (q) q.fila.splice(i, 1); }
   devolver(o) { if (!o.ant) return; const x = Math.min(o.ant, Math.max(0, this.s.dinero)); if (x) this.mover('encargos', -x, 'Devolviste el anticipo'); if (o.ant > x) { this.s.deuda += o.ant - x; this.ev.push({ t:'fiado', x:o.ant - x }); } } // si no alcanza, lo que falta se suma a la deuda
   abonar(x) { x = Math.min(x, this.s.deuda, Math.floor(this.s.dinero)); if (x <= 0) return 0; this.mover('deuda', -x, 'Abono extra'); this.s.deuda -= x; return x; }
 
@@ -89,9 +130,9 @@ class Taller {
     const p = D.pieza(id), m = D.mats[mat], a = { ...NORMAL, sop:!!p.sop, temp:m.t[1], ...aj }; if (mat === 'tpu' && (!aj || aj.vel == null)) a.vel = .5; if (p.carga && (!aj || !aj.par)) { a.par = 4; a.rel = 40; } if (!a.temp) a.temp = m.t[1]; if (D.depie.includes(id)) a.pos = 'acostada'; if (mat === 'tpu') a.multi = false; return a;
   }
   calcula(id, mat, aj, n = 1) {
-    const p = D.pieza(id), a = this.receta(id, mat, aj), cam = a.multi ? (.2 / a.capa) * (a.pos === 'parada' ? 1.6 : 1) : 0, pg = 1 + 38 * cam, ph = .12 + 1.7 * cam, // más capas, más cambios de color
+    const p = D.pieza(id), a = this.receta(id, mat, aj), cam = a.multi && a.cab ? .07 : a.multi ? (.2 / a.capa) * (a.pos === 'parada' ? 1.6 : 1) : 0, pg = 1 + 38 * cam, ph = .12 + 1.7 * cam, // más capas, más cambios de color
       sop = a.sop ? (p.sop ? .16 : .1) : 0;
-    const g = p.g * (1 + .12 * (a.par - 2) + .9 * (a.rel - 15) / 100) * (1 + sop), h = p.h * (.2 / a.capa) ** .8 * (.35 + .65 / a.vel) * (1 + .1 * (a.par - 2) + .55 * (a.rel - 15) / 100) * (1 + sop) * (a.pos === 'parada' ? 1.15 : 1);
+    const g = p.g * (1 + .12 * (a.par - 2) + .9 * (a.rel - 15) / 100) * (1 + sop), h = p.h * (.2 / a.capa) ** .8 * (.35 + .65 / a.vel) * (a.cab ? .75 : 1) * (1 + .1 * (a.par - 2) + .55 * (a.rel - 15) / 100) * (1 + sop) * (a.pos === 'parada' ? 1.15 : 1);
     const cal = cl(78 + (.2 - a.capa) * 130 * (.5 + p.det) - (a.vel > 1.5 ? 15 : a.vel > 1.1 ? 5 : a.vel < 1 ? -5 : 0) - Math.max(0, Math.abs(a.temp - D.mats[mat].t[1]) - 6) * .6 - (mat === 'pla' ? 0 : 4), 10, 100);
     const res = cl((20 + 11 * (a.par - 1) + a.rel * .7) * (a.pos === 'parada' ? .55 : 1) * D.mats[mat].res, 5, 100);
     // pg y ph son fijos por cama (calentar, purgar y cambiar de color): entre más piezas, menos le toca a cada una
@@ -119,12 +160,14 @@ class Taller {
     const r = this.s.rollos.find(x => x.id === id); if (!r) return 'No tienes ese rollo'; if (multi && r.mat === 'tpu') return 'El TPU no pasa por el cambiador de colores'; const L = this.reparto(id, multi); if (multi && L.length < 2) return `Necesitas otro rollo de ${D.mats[r.mat].n} de distinto color`;
     for (const [k, p, c] of L) { const x = this.s.rollos.find(y => y.id === k), f = g * p - this.quedan(x); if (f > 0) return `Faltan ${Math.ceil(f)} g ${multi ? `del rollo ${D.colores[c][0].toLowerCase()}` : 'de ese rollo'}`; } return ''; }
   libre(q) { return !q.trabajo && !q.listo && !q.falla; }
-  imprimir(maq, id, rollo, aj, n, enc) {
-    const s = this.s, q = s.maq.find(x => x.id === maq), r = s.rollos.find(x => x.id === rollo), p = D.pieza(id); if (!q || !r || !this.libre(q)) return 'La impresora está ocupada'; if (!this.puede(15)) return 'Ya es muy tarde';
-    n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); if (!q.multi && aj) aj = { ...aj, multi:false }; const c = this.calcula(id, r.mat, aj, n); if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (aj && aj.multi && r.mat === 'tpu') return this.falta(r.id, c.g, true); const no = this.falta(r.id, c.g, c.a.multi); if (no) return no; const R = this.reparto(r.id, c.a.multi);
+  imprimir(maq, id, rollo, aj, n, enc, fila) { // fila = la puso la fila, sin que tengas que prepararla
+    const s = this.s, q = s.maq.find(x => x.id === maq), r = s.rollos.find(x => x.id === rollo), p = D.pieza(id); if (!q || !r || !this.libre(q)) return 'La impresora está ocupada'; if (!fila && !this.puede(15)) return 'Ya es muy tarde';
+    n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); if (!q.multi && aj) aj = { ...aj, multi:false }; if (q.cab || aj && aj.cab) aj = { ...aj, cab:q.cab }; const c = this.calcula(id, r.mat, aj, n); if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (aj && aj.multi && r.mat === 'tpu') return this.falta(r.id, c.g, true); const no = this.falta(r.id, c.g, c.a.multi); if (no) return no; const R = this.reparto(r.id, c.a.multi);
     let causa = null; const x = this.riesgos(q, r, id, c.a, n); for (const k of ['floja','soportes','humedad','temperatura','fria','velocidad','sucia','tapada']) if (x[k] && this.rnd() < x[k]) { causa = k; break; }
     const corta = causa && D.fallas[causa].tipo === 'perdida' ? ({ floja:.12, sucia:.25, soportes:.45 })[causa] + this.rnd() * .3 : 0;
-    q.trabajo = { id, n, a:c.a, rollo:r.id, rollos:c.a.multi ? R.map(x => [x[0], x[1]]) : null, cols:c.a.multi ? R.map(x => x[2]) : null, mat:r.mat, col:r.col, dura:c.h * 60, va:0, causa, corta, cal:c.cal, res:c.res, g:c.g, enc:enc || null }; this.avanzar(15); return '';
+    q.trabajo = { id, n, a:c.a, rollo:r.id, rollos:c.a.multi ? R.map(x => [x[0], x[1]]) : null, cols:c.a.multi ? R.map(x => x[2]) : null, mat:r.mat, col:r.col, dura:c.h * 60, va:0, causa, corta, cal:c.cal, res:c.res, g:c.g, enc:enc || null };
+    if (s.local && !s.cosas.luz && s.maq.filter(m => m.trabajo && !m.trabajo.modo).length >= 4 && this.rnd() < .22) { for (const m of s.maq) if (m.trabajo && !m.trabajo.modo) m.trabajo.pausa = (m.trabajo.pausa || 0) + 120; this.anotar('luz'); this.ev.push({ t:'pastilla' }); }
+    if (!fila) this.avanzar(15); return '';
   }
   cancelar(maq) { const q = this.s.maq.find(x => x.id === maq), j = q && q.trabajo; if (!j) return; if (j.modo !== 'secar') { const g = j.g * cl(j.va / j.dura, .03, 1); this.gasta(j, g); this.s.basura += g; } q.trabajo = null; }
   gasta(j, g) { for (const [id, p] of j.rollos || [[j.rollo, 1]]) { const r = this.s.rollos.find(x => x.id === id); if (r) { r.g = Math.max(0, r.g - g * p); if (r.g < 4) this.s.rollos = this.s.rollos.filter(x => x !== r); } } }
@@ -136,7 +179,7 @@ class Taller {
     q.falla = { id:j.id, n:j.n, causa:j.causa, a:j.a, mat:j.mat, col:j.col, rollo:j.rollo, multi:!!j.a.multi, cols:j.cols, vivas, feas:tipo === 'mala' ? j.n : 0, cal:Math.round(tipo === 'mala' ? j.cal * .45 : j.cal), res:Math.round(j.res * (tipo === 'mala' ? .7 : 1)), enc:j.enc, tira:!!j.enc, pistas:{}, intentos:0 }; this.ev.push({ t:'falla', maq:q.id });
   }
   guardar(o, n, cal, enc) { if (!n) return; const e = enc && this.s.encargos.find(x => x.id === enc), k = this.s.stock.find(x => x.id === o.id && !!x.mala === !!o.mala && x.mat === o.mat && x.col === o.col && !!x.multi === !!o.multi && String(x.cols || '') === String(o.cols || '') && (x.enc || null) === (e ? enc : null) && Math.abs(x.q - cal) < 9 && Math.abs(x.res - o.res) < 6); if (k) { k.q = Math.round((k.q * k.n + cal * n) / (k.n + n)); k.res = Math.min(k.res, o.res); k.n += n; } else this.s.stock.push({ id:o.id, n, q:cal, res:o.res, mat:o.mat, col:o.col, multi:!!o.multi, cols:o.cols || null, enc:e ? enc : null, mala:!!o.mala }); }
-  recoger(maq) { const q = this.s.maq.find(x => x.id === maq), o = q && q.listo; if (!o) return null; q.listo = null; this.guardar(o, o.n, o.cal, o.enc); this.sobras(); this.avanzar(10 + (o.sop ? 5 * o.n : 0)); return o; }
+  recoger(maq) { const q = this.s.maq.find(x => x.id === maq), o = q && q.listo; if (!o) return null; q.listo = null; this.guardar(o, o.n, o.cal, o.enc); this.sobras(); this.avanzar(10 + (o.sop ? 5 * o.n : 0)); o.sigue = q.fila.length ? this.sigue(q) : false; return o; }
 
   // ---- detective ----
   pista(maq, k) {
@@ -168,8 +211,8 @@ class Taller {
     di('floja', 'La cama sigue floja.'); di('humedad', 'Ese rollo lleva días abierto. Puede estar húmedo.'); di('sucia', 'La cama ya tiene huellas.'); di('tapada', 'La boquilla lleva mucho material encima.'); di('soportes', 'Esta pieza lleva partes en el aire.'); di('temperatura', 'Está más caliente de lo recomendado.'); di('fria', 'Está más fría de lo recomendado.'); di('velocidad', 'Vas muy rápido para esa temperatura.'); return o; }
 
   // ---- compras ----
-  comprar(k) { const T = D.tienda[k], s = this.s; if (T.solo && s.cosas[k]) return 'Ya lo tienes'; if (s.dinero < T.p) return 'No te alcanza'; if ((k === 'impresora' || k === 'multi') && s.maq.length >= 3) return 'Ya no cabe otra en tu cuarto'; this.mover(k === 'impresora' || k === 'multi' ? 'maquina' : 'equipo', -T.p, T.n);
-    if (k === 'impresora' || k === 'multi') s.maq.push(Taller.maquina(s.idn++, false, k === 'multi')); else if (k === 'boquilla') { const q = s.maq.reduce((a, b) => a.boq > b.boq ? a : b); q.boq = .02; } else s.cosas[k] = (s.cosas[k] || 0) + T.u || 1; return ''; }
+  comprar(k) { const T = D.tienda[k], s = this.s; if (T.solo && s.cosas[k]) return 'Ya lo tienes'; if (s.dinero < T.p) return 'No te alcanza'; if (MAQ.includes(k) && s.maq.length >= this.cupo()) return s.local ? 'Ya no cabe otra en tu local' : 'Ya no cabe otra en tu cuarto'; if (T.local && !s.local) return 'Es para cuando tengas un local'; this.mover(MAQ.includes(k) ? 'maquina' : 'equipo', -T.p, T.n);
+    if (MAQ.includes(k)) s.maq.push(Taller.maquina(s.idn++, false, k === 'multi', k === 'cab')); else if (k === 'boquilla') { const q = s.maq.reduce((a, b) => a.boq > b.boq ? a : b); q.boq = .02; } else s.cosas[k] = (s.cosas[k] || 0) + T.u || 1; return ''; }
   precioRollo(mat, barato) { return Math.round(D.mats[mat].kg * (barato ? .68 : 1) / 10) * 10; }
   rollo(mat, col, barato) { const s = this.s, p = this.precioRollo(mat, barato); if (s.dinero < p) return 'No te alcanza'; if (this.lleno()) return 'Ya no tienes dónde guardar rollos'; this.mover('material', -p, 'Rollo de ' + D.mats[mat].n); this.guardaRollo({ mat, col, g:1000, hum:barato ? .3 : .06, marca:barato ? 'barato' : 'bueno' }); return ''; }
   membresia(id) { const p = D.piezas[id]; if (this.s.dinero < p.cuota) return 'No te alcanza'; this.mover('licencia', -p.cuota, 'Membresía del autor'); this.s.socio[id] = this.s.dia + 30; return ''; }
@@ -248,7 +291,7 @@ class Taller {
     const Q = D.regateo[r.quien], v = this.v, si = (x, n = 1) => { this.vende(r.id, n, x, r.multi); return { si:true, x, n }; }; const no = () => { v.perdidas[r.id] = (v.perdidas[r.id] || 0) + 1; return { si:false }; };
     if (k === 'acepta') return si(r.of); if (k === 'medio') { const x = Math.round((r.of + r.precio) / 2); return this.rnd() < Q.medio ? si(x) : no(); } if (k === 'dos') return r.hay > 1 && this.rnd() < Q.medio * .75 ? si(r5(r.of * 1.85), 2) : no(); return this.rnd() < Q.firme ? si(r.precio) : no();
   }
-  vende(id, n, x, multi) { const s = this.s; let f = n; for (const k of s.stock.filter(y => y.id === id && !y.enc && (multi === undefined || !!y.multi === !!multi)).sort((a, b) => b.q - a.q)) { const u = Math.min(f, k.n); k.n -= u; f -= u; if (!f) break; } s.stock = s.stock.filter(y => y.n > 0); this.mover('ventas', x, D.piezas[id].n); s.vend[id] = (s.vend[id] || 0) + n; this.v.ventas.push([id, n, x]); if (multi) s.rec.color = 1; }
+  vende(id, n, x, multi) { const s = this.s; let f = n; for (const k of s.stock.filter(y => y.id === id && !y.enc && (multi === undefined || !!y.multi === !!multi)).sort((a, b) => b.q - a.q)) { const u = Math.min(f, k.n); k.n -= u; f -= u; if (!f) break; } s.stock = s.stock.filter(y => y.n > 0); this.mover(this.v.cat || 'ventas', x, D.piezas[id].n); s.vend[id] = (s.vend[id] || 0) + n; this.v.ventas.push([id, n, x]); if (multi) s.rec.color = 1; }
   cerrar() {
     const s = this.s, v = this.v; this.v = null; const tot = v.ventas.reduce((a, x) => a + x[2], 0); this.avanzar(Math.max(0, 15 * 60 - s.min)); const por = {}; for (const [id, n, x] of v.ventas) { const p = por[id] ||= { id, n:0, x:0 }; p.n += n; p.x += x; }
     let castigo = null; for (const id in por) if (!this.permiso(id) && this.rnd() < .45) { const k = s.stock.filter(y => y.id === id && !y.enc).reduce((a, y) => a + y.n, 0); s.stock = s.stock.filter(y => y.id !== id || y.enc); this.famaMas(-.4); this.anotar('licencia'); castigo = { id, n:k }; break; }
@@ -256,12 +299,12 @@ class Taller {
   }
   // ---- un consejo por momento: primero lo urgente, luego lo que conviene, y al final uno general que no se haya visto ----
   consejo(otro) {
-    const s = this.s, C = [], di = (k, x, urge) => C.push({ k, x, urge }), pago = D.casa + Math.min(D.abono, s.deuda), venta = s.stock.filter(k => D.piezas[k.id] && !k.enc), nv = venta.reduce((a, k) => a + k.n, 0), man = this.lugarHoy(1), emp = Object.values(s.emp), E = k => D.empresas.find(e => e.id === k).n;
+    const s = this.s, C = [], di = (k, x, urge) => C.push({ k, x, urge }), pago = this.pago(), venta = s.stock.filter(k => D.piezas[k.id] && !k.enc), nv = venta.reduce((a, k) => a + k.n, 0), man = this.lugarHoy(1), emp = Object.values(s.emp), E = k => D.empresas.find(e => e.id === k).n;
     if (s.dinero < pago && this.dsem >= 3) di('faltaPago', '$' + Math.ceil(pago - s.dinero).toLocaleString('es-MX'), 1); const v = s.encargos.find(o => { const l = this.listoPara(o); return o.vence - s.dia <= 1 && l.hay < l.de; }); if (v) di('vence', this.enc(v.id).de, 1); if (s.resurte.length) di('resurte', E(s.resurte[0].id), 1);
     const g = s.rollos.reduce((a, r) => a + r.g, 0); if (g < 220) di('pocoRollo', Math.round(g), 1); if (s.maq.some(q => q.sucia > .34)) di('cama'); if (s.maq.some(q => q.boq > .42)) di('boquilla'); if (this.sabe('humedad') && !s.cosas.caja && s.rollos.some(r => r.hum > .42)) di('humedo');
     if (man && this.climaDe(1).dice === 'lluvia' && !s.cosas.lona) di('lluvia', man.n); if (man && new Set(venta.map(k => k.id)).size < 3) di('variedad', man.n); const vv = Object.keys(s.emp).find(k => s.emp[k].seg && !s.emp[k].cliente && s.emp[k].vuelve <= s.dia); if (vv && this.dsem < 6) di('volver', E(vv));
     if (s.dia >= 3 && this.dsem < 6 && !emp.some(e => e.vis) && nv) di('calle'); if (s.moda) di('moda', D.piezas[s.moda.id].n); const h = Object.keys(s.vend).find(k => s.vend[k] > 11 && D.piezas[k]); if (h) di('harto', D.piezas[h].n); const b = venta.find(k => this.senal(k.id, k.mat, null, this.precio(k.id)).k !== 'bien'); if (b) di('barato', D.piezas[b.id].n);
-    if (nv >= 6 && !s.publi) di('vecinos'); if (!this.nube && s.dia >= 6 && s.dia - (s.guia.copia || -9) >= 14) di('respaldo'); if ([1, 2, 3].some(k => (this.lugarHoy(k) || {}).id === 'baz')) di('bazar'); if (s.dinero > 12500 && !s.maq.some(q => q.multi)) di('color'); else if (s.dinero > 5200 && s.maq.length < 2) di('otra'); if (s.deuda && s.dinero > pago * 2.6) di('abono');
+    if (nv >= 6 && !s.publi) di('vecinos'); if (!this.nube && s.dia >= 6 && s.dia - (s.guia.copia || -9) >= 14) di('respaldo'); if ([1, 2, 3].some(k => (this.lugarHoy(k) || {}).id === 'baz')) di('bazar'); if (s.dinero > 12500 && !s.maq.some(q => q.multi)) di('color'); else if (s.dinero > 5200 && s.maq.length < 2) di('otra'); if (s.deuda && s.dinero > pago * 2.6) di('abono'); if (!s.local && !s.deuda && s.dia > 21 && s.dinero > 9000) di('local'); if (s.local && !s.ayuda && s.dinero > 4000) di('ayuda'); const en = this.porEnsenar()[0]; if (en) di('ensena', D.fallas[en].n); if (s.maq.length > 1 && s.maq.some(q => q.trabajo && !q.fila.length) && !s.vistos['c-fila']) di('fila');
     for (let i = 1; i <= 10; i++) di('g' + i); const a = s.consejo, sigue = a && a.dia === s.dia && C.find(c => c.k === a.k); if (!otro && a && a.dia === s.dia && a.fuera) return null; if (!otro && sigue) return sigue;
     const dias = k => s.dia - (s.vistos['c-' + k] ?? -99); let n = C.find(c => dias(c.k) >= (c.urge ? 1 : 6)); if (!n) n = C.slice().sort((p, q) => dias(q.k) - dias(p.k))[0]; s.consejo = { dia:s.dia, k:n.k }; s.vistos['c-' + n.k] = s.dia; return n;
   }
