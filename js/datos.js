@@ -1,7 +1,7 @@
 // Contenido y números del simulador. Precios en pesos, tiempo en minutos, material en gramos.
 {
 const D = {
-  casa:750, abono:400, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
+  casa:750, sube:[40, 28, 400], /* la vida se encarece: cuánto, cada cuántos días y hasta cuánto */ abono:400, deuda:3500, inicio:1700, dormir:7 * 60, tope:23 * 60,
   dias:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
 
   // ---- materiales: temp recomendada, calor = °C a los que se ablanda (aprox.)
@@ -71,6 +71,9 @@ const D = {
     multi:{ n:'Colibrí Color', p:11000, txt:'Cama de 25 cm y cambio de color solo. Cabe casi el doble. Para imprimir a color necesitas rollos de dos colores o más.' },
     cab:{ n:'Colibrí Quinteto', p:30000, txt:'Cinco cabezales, uno por color. Casi no tira material al cambiar y va una cuarta parte más rápido. Aquí una sola pieza a color ya deja.' },
     luz:{ n:'Instalación eléctrica del local', p:1800, solo:true, local:true, txt:'Un circuito propio para las máquinas. Con cuatro o más imprimiendo a la vez, la instalación vieja se bota.' },
+    marca:{ n:'Registrar tu marca', p:4500, solo:true, meta:'fijo', txt:'Logotipo, etiquetas y registro. Los negocios te reciben con más confianza y te regatean menos.' },
+    escaner:{ n:'Escáner 3D', p:9500, solo:true, meta:'cumple', txt:'Copia la forma de una pieza rota en minutos. Por lo que se hace a la medida te pagan un quinto más.' },
+    moto:{ n:'Moto de reparto usada', p:18000, solo:true, meta:'local', txt:'Visitar negocios, entregar y llevar paquetes te toma la mitad del tiempo.' },
     impresora:{ n:'Otra Colibrí Mini usada', p:3500, txt:'El doble de horas de máquina, y el doble de cosas que revisar.' },
   },
 
@@ -91,7 +94,7 @@ const D = {
   linea:{ n:'Vitrina', max:6, por:.15, fijo:25, desde:299, paqs:[1, 3, 5, 10], plazo:2, sobre:[7, .1], caja:[19, .012], vuelve:45, tarda:5 },
 
   // ---- tu propio local: más espacio, un mostrador y alguien que te ayude
-  local:{ renta:900, entra:4500, cuarto:3, cupo:6, L:{ id:'loc', n:'Tu local', paga:1.08, gusta:{ hogar:1.1, juguete:1.1, chico:.9 } } },
+  local:{ compra:60000, renta:900, entra:4500, cuarto:3, cupo:6, L:{ id:'loc', n:'Tu local', paga:1.08, gusta:{ hogar:1.1, juguete:1.1, chico:.9 } } },
   turno:[10, 18],
   ayudantes:{
     nayeli:{ n:'Nayeli', cara:'#8a5bd0', sueldo:1150, m:25, error:.03, txt:'Estudia diseño. Va despacio, pero deja todo limpio y casi nunca rompe una pieza.' },
@@ -128,13 +131,21 @@ const D = {
       por:'A esa velocidad no alcanza a derretirse suficiente plástico. Ir rápido pide más temperatura, y aun así hay un límite.', hacer:'Bajar la velocidad, o subir un poco la temperatura.', url:'https://wiki.bambulab.com/en/filament-acc/filament/slice-param' },
     soportes:{ n:'Faltaron soportes', tipo:'perdida', ver:'Las partes que van en el aire se colgaron.', arreglo:'soportar',
       por:'La impresora no puede poner plástico sobre nada. Lo que sale muy inclinado necesita algo debajo.', hacer:'Activar soportes en piezas con partes en el aire.', url:'https://wiki.bambulab.com/en/software/bambu-studio/support' },
+    esquinas:{ n:'Se levantaron las esquinas', tipo:'mala', ver:'La base quedó curva, como lancha. Las esquinas se despegaron de la cama mientras imprimía.', arreglo:'bordear',
+      por:'El plástico se encoge al enfriarse. En piezas anchas, una corriente de aire enfría las orillas antes y las jala hacia arriba.', hacer:'Ponerle un borde a la base (brim) y cerrar la ventana mientras imprime.', url:'https://wiki.bambulab.com/en/knowledge-sharing/common-print-quality-problem' },
+    nudo:{ n:'Rollo enredado', tipo:'perdida', ver:'La pieza se quedó a la mitad, bien hecha hasta ahí. La impresora siguió moviéndose sin soltar plástico.', arreglo:'desenredar',
+      por:'Al cambiar de rollo, si sueltas la punta, una vuelta se mete debajo de otra. Horas después se aprieta y ya no avanza.', hacer:'No soltar nunca la punta: atorarla en el agujero del carrete al guardarlo.' },
+    corrida:{ n:'Capas recorridas', tipo:'mala', ver:'A media altura todo se movió hacia un lado. Quedó un escalón.', arreglo:'tensar',
+      por:'Con cientos de horas, las correas se aflojan y las guías se secan. El cabezal pierde un paso y lo demás sale corrido.', hacer:'Tensar las correas y engrasar cada pocas semanas de trabajo.' },
   },
   // revisiones: cada una cuesta 10 minutos y dice algo
+  // aparecen cuando ya pasaron los primeros días
+  tarde:12, anchas:['marco', 'celular', 'logo', 'placa', 'qr', 'dragon', 'maqueta', 'puerta'],
   pistas:{
-    salida:{ n:'Ver cómo sale el plástico', m:10 }, tocar:{ n:'Mover la cama con la mano', m:5 }, luz:{ n:'Ver la cama a contraluz', m:5 }, perfil:{ n:'Comparar los ajustes', m:5 }, abajo:{ n:'Ver la pieza por abajo', m:5 },
+    salida:{ n:'Ver cómo sale el plástico', m:10 }, tocar:{ n:'Mover la cama con la mano', m:5 }, luz:{ n:'Ver la cama a contraluz', m:5 }, perfil:{ n:'Comparar los ajustes', m:5 }, abajo:{ n:'Ver la pieza por abajo', m:5 }, rollo:{ n:'Jalar el filamento del rollo', m:5, tarde:1 }, correa:{ n:'Tocar las correas', m:5, tarde:1 },
   },
   arreglos:{
-    limpiar:{ n:'Limpiar la cama con alcohol', m:10, usa:'alcohol' }, apretar:{ n:'Apretar los tornillos y calibrar', m:30 }, secar:{ n:'Secar el filamento', m:5 }, destapar:{ n:'Destapar la boquilla', m:30 }, bajar:{ n:'Bajar la temperatura', m:5 }, subir:{ n:'Subir la temperatura', m:5 }, frenar:{ n:'Bajar la velocidad', m:5 }, soportar:{ n:'Ponerle soportes la próxima', m:5 },
+    limpiar:{ n:'Limpiar la cama con alcohol', m:10, usa:'alcohol' }, apretar:{ n:'Apretar los tornillos y calibrar', m:30 }, secar:{ n:'Secar el filamento', m:5 }, destapar:{ n:'Destapar la boquilla', m:30 }, bajar:{ n:'Bajar la temperatura', m:5 }, subir:{ n:'Subir la temperatura', m:5 }, frenar:{ n:'Bajar la velocidad', m:5 }, soportar:{ n:'Ponerle soportes la próxima', m:5 }, bordear:{ n:'Ponerle un borde a la base y cerrar la ventana', m:5, tarde:1 }, desenredar:{ n:'Desenredar el rollo', m:10, tarde:1 }, tensar:{ n:'Tensar las correas y engrasar', m:25, tarde:1 },
   },
   // lecciones que no son fallas de máquina
   lecciones:{
@@ -302,6 +313,7 @@ const D = {
     { k:'dos', n:'Doble turno', x:'Ten dos impresoras.' }, { k:'casos', n:'Detective', x:'Descubre seis fallas distintas.' }, { k:'fama', n:'Todos te conocen', x:'Llega a cuatro estrellas y media de fama.', deco:'alfombra', da:'Una alfombra nueva' },
     { k:'temp', n:'A tiempo para la fiesta', x:'Vende 15 piezas que se buscan por la temporada.' }, { k:'linea', n:'De aquí a otra ciudad', x:'Cobra tu primera venta en línea.' }, { k:'estrellas', n:'Cinco estrellas', x:'Llega a 4.5 de calificación en línea.' },
     { k:'local', n:'Con la cortina arriba', x:'Renta tu propio local.' }, { k:'equipo', n:'Ya no estás solo', x:'Enséñale tres fallas a quien te ayuda.' }, { k:'seis', n:'Taller lleno', x:'Ten seis impresoras trabajando a la vez.' },
+    { k:'propio', n:'Es tuyo', x:'Compra el local donde trabajas.' }, { k:'fiel', n:'De toda la vida', x:'Entrégale seis pedidos al mismo negocio.' },
     { k:'colores', n:'A todo color', x:'Vende una pieza de varios colores.' }, { k:'cinco', n:'Cartera de clientes', x:'Ten cuatro negocios como clientes fijos.' }, { k:'sabio', n:'Cuaderno lleno', x:'Junta 24 apuntes.' }, { k:'ahorro', n:'Colchoncito', x:'Junta $15,000 sin deber nada.' },
   ],
   mini:{ tope:60, min:60, porPieza:1.5 },
