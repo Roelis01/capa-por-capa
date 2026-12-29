@@ -21,7 +21,7 @@ function armar(fn, tinte = '#ffffff', crudo, cama, lejos) {
     b:(w,hh,d,x,y,z,col = T,r) => put(new G.BoxGeometry(w,hh,d), col, x,y,z, r),
     c:(a,b,hh,x,y,z,col = T,seg = 18,r) => put(new G.CylinderGeometry(a,b,hh,lad(seg,Math.min(seg,8))), col, x,y,z, r),
     s:(r,x,y,z,col = T,s,rot) => put(new G.SphereGeometry(r,lad(18,8),lad(12,6)), col, x,y,z, rot, s),
-    t:(r,tb,x,y,z,col = T,rot,arc = PI*2) => put(new G.TorusGeometry(r,tb,lad(8,4),lad(26,12),arc), col, x,y,z, rot),
+    t:(r,tb,x,y,z,col = T,rot,arc = PI*2) => { put(new G.TorusGeometry(r,tb,lad(8,4),lad(26,12),arc), col, x,y,z, rot); if (cama && arc < 6.28) for (const [a, g] of [[0, 1], [arc, -1]]) { const q = new G.CircleGeometry(tb, lad(8,4)); q.rotateX(g*PI/2); q.translate(r,0,0); q.rotateZ(a); put(q, col, x,y,z, rot); } }, // tapa las puntas: para cortarla en capas tiene que estar cerrada
     d:(r,x,y,z,col = T,det = 0,s,rot) => put(new G.IcosahedronGeometry(r,det), col, x,y,z, rot, s),
     e:(pts,dep,x,y,z,col = T,rot) => { const sh = new G.Shape(); pts.forEach(([a,b],i) => i ? sh.lineTo(a,b) : sh.moveTo(a,b)); const g = new G.ExtrudeGeometry(sh, { depth:dep, bevelEnabled:false }); g.translate(0,0,-dep/2); put(g, col, x,y,z, rot); },
     r:(w,hh,d,ra,x,y,z,col = T,rot) => { const a = w/2-ra, b = d/2-ra, sh = new G.Shape(); sh.absarc(a,b,ra,0,PI/2); sh.absarc(-a,b,ra,PI/2,PI); sh.absarc(-a,-b,ra,PI,PI*1.5); sh.absarc(a,-b,ra,PI*1.5,PI*2); const g = new G.ExtrudeGeometry(sh, { depth:hh, bevelEnabled:false, curveSegments:6 }); g.rotateX(-PI/2); g.translate(0,-hh/2,0); put(g, col, x,y,z, rot); },

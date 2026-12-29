@@ -2,14 +2,14 @@
 {
 const D = typeof module !== 'undefined' ? require('./datos.js') : self.DATOS;
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), r5 = x => Math.max(5, Math.round(x / 5) * 5), num = (x, a, b, d = a) => Number.isFinite(x) ? cl(x, a, b) : d;
-const MAQ = ['impresora', 'multi', 'cab'], NORMAL = { capa:.2, vel:1, par:2, rel:15, sop:false, temp:0, pos:'acostada' };
+const MAQ = ['impresora', 'multi', 'cab'], NORMAL = { capa:.2, vel:1, par:2, rel:15, sop:false, temp:0, pos:'acostada', patron:'cuadricula', plancha:false };
 
 class Taller {
   constructor(g, semilla) { this.ev = []; this.s = Taller.limpiar(g) || Taller.nuevo(semilla); }
   static nuevo(semilla = (Date.now() ^ Math.random() * 1e9) >>> 0) {
     const s = { v:1, rnd:semilla >>> 0 || 1, dia:1, min:7 * 60, dinero:D.inicio, deuda:D.deuda, fama:2.5, atraso:0, remates:0, nivel:'auto', armada:false,
       maq:[Taller.maquina(1, true)], rollos:[{ id:1, mat:'pla', col:0, g:420, hum:.62, marca:'usado' }], idn:2, cosas:{ alcohol:2 }, stock:[], precios:{}, socio:{}, basura:0,
-      pend:[], encargos:[], salida:[], cola:0, cuaderno:{}, avisos:[], vend:{}, momv:[], libro:[], clima:[], mini:{ dia:0, hoy:0, mejor:0 }, emp:{}, cobrar:[], resurte:[], publi:null, moda:null, evento:null, evDia:3, conoce:{}, vio:[], metas:{}, rec:{}, local:null, ayuda:null, linea:null, reto:null, consejo:null, vistos:{}, guia:{}, casos:[], perfil:null, fin:false };
+      pend:[], encargos:[], salida:[], cola:0, cuaderno:{}, avisos:[], vend:{}, momv:[], libro:[], clima:[], mini:{ dia:0, hoy:0, mejor:0 }, emp:{}, cobrar:[], resurte:[], publi:null, moda:null, evento:null, evDia:3, conoce:{}, vio:[], metas:{}, rec:{}, local:null, ayuda:null, linea:null, reto:null, consejo:null, vistos:{}, calib:{}, guia:{}, casos:[], perfil:null, fin:false };
     const t = Object.create(Taller.prototype); t.s = s; t.ev = []; for (let i = 0; i < 10; i++) t.climaNuevo(); return s;
   }
   static maquina(id, floja, multi, cab) { return { id, n:cab ? 'Colibrí Quinteto' : multi ? 'Colibrí Color' : 'Colibrí Mini', multi:!!multi || !!cab, cab:!!cab, fila:[], floja:!!floja, sucia:.12, boq:.12, cor:0, usos:0, h:0, trabajo:null, listo:null, falla:null }; }
@@ -19,7 +19,7 @@ class Taller {
   static limpiar(g) {
     if (!g || g.v !== 1 || !Array.isArray(g.maq) || !g.maq.length || !Array.isArray(g.stock)) return null; const f = Taller.nuevo(1), s = { ...f, ...g };
     for (const k of ['dinero','deuda','fama','min','dia','rnd']) if (!Number.isFinite(s[k])) return null;
-    for (const k of ['cosas','precios','socio','cuaderno','vend','guia','mini','emp','vistos','conoce','metas','rec']) if (!s[k] || typeof s[k] !== 'object') s[k] = f[k];
+    for (const k of ['cosas','precios','socio','cuaderno','vend','guia','mini','emp','vistos','conoce','metas','rec','calib']) if (!s[k] || typeof s[k] !== 'object') s[k] = f[k];
     s.mini = { ...f.mini, ...s.mini };
     for (const k of ['rollos','pend','encargos','cobrar','resurte','salida','avisos','libro','clima','casos','vio']) if (!Array.isArray(s[k])) s[k] = f[k];
     for (const k of ['local','ayuda','linea','reto']) if (s[k] && typeof s[k] !== 'object') s[k] = null; if (s.reto && (!Array.isArray(s.reto.ops) || s.reto.ops.some(k => !D.retos[k]))) s.reto = null; if (s.ayuda && !D.ayudantes[s.ayuda.k]) s.ayuda = null; if (s.ayuda && !s.ayuda.sabe) s.ayuda.sabe = {}; if (s.linea) { for (const k of ['pub','ped','viaje']) if (!Array.isArray(s.linea[k])) s.linea[k] = []; s.linea.pub = s.linea.pub.filter(x => x && D.piezas[x.id]); s.linea.ped = s.linea.ped.filter(x => x && D.piezas[x.id]); }
@@ -140,14 +140,14 @@ class Taller {
 
   // ---- imprimir ----
   receta(id, mat, aj) { // de cualquier nivel a ajustes completos
-    const p = D.pieza(id), m = D.mats[mat], a = { ...NORMAL, sop:!!p.sop, temp:m.t[1], ...aj }; if (mat === 'tpu' && (!aj || aj.vel == null)) a.vel = .5; if (p.carga && (!aj || !aj.par)) { a.par = 4; a.rel = 40; } if (!a.temp) a.temp = m.t[1]; if (D.depie.includes(id)) a.pos = 'acostada'; if (mat === 'tpu') a.multi = false; return a;
+    const p = D.pieza(id), m = D.mats[mat], a = { ...NORMAL, sop:!!p.sop, temp:m.t[1], ...aj }; if (mat === 'tpu' && (!aj || aj.vel == null)) a.vel = .5; if (p.carga && (!aj || !aj.par)) { a.par = 4; a.rel = 40; } if (!a.temp) a.temp = a.idl || m.t[1]; if (D.depie.includes(id)) a.pos = 'acostada'; if (mat === 'tpu') a.multi = false; return a;
   }
   calcula(id, mat, aj, n = 1) {
     const p = D.pieza(id), a = this.receta(id, mat, aj), cam = a.multi && a.cab ? .07 : a.multi ? (.2 / a.capa) * (a.pos === 'parada' ? 1.6 : 1) : 0, pg = 1 + 38 * cam, ph = .12 + 1.7 * cam, // más capas, más cambios de color
-      sop = a.sop ? (p.sop ? .16 : .1) : 0;
-    const g = p.g * (1 + .12 * (a.par - 2) + .9 * (a.rel - 15) / 100) * (1 + sop), h = p.h * (.2 / a.capa) ** .8 * (.35 + .65 / a.vel) * (a.cab ? .75 : 1) * (1 + .1 * (a.par - 2) + .55 * (a.rel - 15) / 100) * (1 + sop) * (a.pos === 'parada' ? 1.15 : 1);
-    const cal = cl(78 + (.2 - a.capa) * 130 * (.5 + p.det) - (a.vel > 1.5 ? 15 : a.vel > 1.1 ? 5 : a.vel < 1 ? -5 : 0) - Math.max(0, Math.abs(a.temp - D.mats[mat].t[1]) - 6) * .6 - (mat === 'pla' ? 0 : 4), 10, 100);
-    const res = cl((20 + 11 * (a.par - 1) + a.rel * .7) * (a.pos === 'parada' ? .55 : 1) * D.mats[mat].res, 5, 100);
+      sop = a.sop ? (p.sop ? .16 : .1) : 0, re = a.patron === 'adaptable' ? a.rel * .72 : a.rel, plana = a.plancha && D.planas.includes(id);
+    const g = p.g * (1 + .12 * (a.par - 2) + .9 * (re - 15) / 100) * (1 + sop), h = p.h * (.2 / a.capa) ** .8 * (.35 + .65 / a.vel) * (a.cab ? .75 : 1) * (1 + .1 * (a.par - 2) + .55 * (re - 15) / 100) * (1 + sop) * (a.patron === 'giroide' ? 1 + .005 * a.rel : 1) * (a.plancha ? plana ? 1.14 : 1.02 : 1) * (a.pos === 'parada' ? 1.15 : 1);
+    const cal = cl(78 + (.2 - a.capa) * 130 * (.5 + p.det) - (a.vel > 1.5 ? 15 : a.vel > 1.1 ? 5 : a.vel < 1 ? -5 : 0) - Math.max(0, Math.abs(a.temp - (a.idl || D.mats[mat].t[1])) - 6) * .6 - (mat === 'pla' ? 0 : 4) + (plana ? 6 : 0) + (a.fino || 0), 10, 100);
+    const res = cl((20 + 11 * (a.par - 1) + a.rel * (a.patron === 'giroide' ? .82 : a.patron === 'adaptable' ? .55 : .7)) * (a.pos === 'parada' ? .55 : 1) * D.mats[mat].res, 5, 100);
     // pg y ph son fijos por cama (calentar, purgar y cambiar de color): entre más piezas, menos le toca a cada una
     const costo = (g + pg / n) * D.mats[mat].kg / 1000 + (h + ph / n) * 2.3; // material más luz y desgaste, estimado
     return { a, g:g * n + pg, h:h * n + ph, cal, res, costo:costo * 1.08, g1:g + pg / n, h1:h + ph / n };
@@ -158,8 +158,18 @@ class Taller {
   riesgos(q, r, id, a, n) {
     const p = D.pieza(id), m = D.mats[r.mat], x = {}; if (q.floja) x.floja = .85;
     if (p.sop && !a.sop) x.soportes = .92; x.sucia = cl((q.sucia - .32) * 1.05, 0, .9); x.humedad = cl((r.hum - .34) * 1.5 * Math.min(1.2, m.hum), 0, .95); x.tapada = cl((q.boq - .4) * 1.15, 0, .9);
-    const alta = a.temp - m.t[1], falta = (a.vel - 1) * 24 - Math.max(0, alta); x.temperatura = cl((alta - 7 - (a.vel > 1 ? 8 : 0)) / 14, 0, .95); x.velocidad = cl((r.mat === 'tpu' && a.vel > .6 ? .75 : 0) + (a.vel > 1 ? falta / 24 * .32 : 0) + 0, 0, .9); x.fria = cl((-alta - 6 + (a.vel > 1 ? 4 : 0)) / 12, 0, .9); if (alta >= 0) x.fria = 0; x.corrida = cl((q.cor - .4) * 1.1, 0, .8); if (this.s.dia > D.tarde) { if (D.anchas.includes(id) && !this.s.guia.borde) x.esquinas = r.mat === 'petg' ? .3 : this.climaDe().c === 'lluvia' ? .22 : .12; x.nudo = (r.marca === 'barato' ? .03 : .012) * (this.sabe('nudo') ? .2 : 1); } return x;
+    const alta = a.temp - (a.idl || m.t[1]), fino = this.notas(r), falta = (a.vel - 1) * 24 - Math.max(0, alta); x.temperatura = cl((alta - 7 - (a.vel > 1 ? 8 : 0)) / 14, 0, .95); x.velocidad = cl((r.mat === 'tpu' && a.vel > .6 ? .75 : 0) + (a.vel > 1 ? falta / 24 * .32 : 0) + 0, 0, .9); x.fria = cl((-alta - 6 + (a.vel > 1 ? 4 : 0)) / 12, 0, .9); if (alta >= 0) x.fria = 0; if (fino.temp) { x.temperatura *= .6; x.fria *= .6; } if (fino.vol) x.velocidad *= .5; x.corrida = cl((q.cor - .4) * 1.1, 0, .8); if (this.s.dia > D.tarde) { if (D.anchas.includes(id) && !this.s.guia.borde) x.esquinas = r.mat === 'petg' ? .3 : this.climaDe().c === 'lluvia' ? .22 : .12; x.nudo = (r.marca === 'barato' ? .03 : .012) * (this.sabe('nudo') ? .2 : 1); } return x;
   }
+  // ---- calibrar un filamento: cada material y color tiene su punto, y se queda guardado aunque compres más ----
+  clave(r) { return `${r.mat}-${r.col}-${r.marca === 'barato' ? 'b' : 'n'}`; }
+  punto(r) { const k = this.clave(r), c = this.s.calib[k]; if (c) return c; const e = (a, b) => a + Math.floor(this.rnd() * (b - a + 1)); return this.s.calib[k] = { op:{ temp:e(1, 5), vol:e(9, 24), pa:e(2, 7), flujo:e(2, 7) }, r:{} }; }
+  notas(r) { const c = this.s.calib[this.clave(r)]; return c ? c.r : {}; }
+  afino(r) { const n = this.notas(r), c = this.s.calib[this.clave(r)]; return { fino:Object.values(n).reduce((a, x) => a + x, 0), idl:n.temp ? D.mats[r.mat].t[1] + 15 - 5 * c.sel.temp : 0 }; }
+  prueba(maq, rollo, k) { // imprime la pieza de prueba; devuelve un texto si no se puede
+    const q = this.s.maq.find(x => x.id === maq), r = this.s.rollos.find(x => x.id === rollo), T = D.pruebas[k]; if (!r) return 'No tienes ese rollo'; if (!q || !this.libre(q)) return 'La impresora está ocupada'; if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (this.quedan(r) < T.g + 5) return 'No alcanza ese rollo'; if (!this.puede(T.m)) return 'Ya es muy tarde';
+    this.punto(r); r.g -= T.g; q.usos++; q.h += T.m / 60; this.avanzar(T.m); return ''; }
+  lee(rollo, k, x) { // lo que el jugador leyó en la prueba: 2 exacto, 1 cerca, 0 no era
+    const r = this.s.rollos.find(y => y.id === rollo); if (!r) return null; const c = this.punto(r), o = c.op[k], d = Math.abs(x - o), n = k === 'vol' ? (d <= 2 ? 2 : d <= 5 ? 1 : 0) : d === 0 ? 2 : d === 1 ? 1 : 0; if (n && n >= (c.r[k] || 0)) { c.r[k] = n; (c.sel ||= {})[k] = x; } return { n, o, x }; }
   // Rollos para imprimir a varios colores: el elegido y hasta tres más del mismo material
   usos(id) { return this.s.maq.map(q => q.trabajo).filter(j => j && (j.rollo === id || (j.rollos || []).some(y => y[0] === id))); }
   carretes(r) { return Math.ceil(r.g / 1000); } // 1,420 g son dos rollos de verdad: dos impresoras pueden usarlos a la vez
@@ -176,7 +186,7 @@ class Taller {
   libre(q) { return !q.trabajo && !q.listo && !q.falla; }
   imprimir(maq, id, rollo, aj, n, enc, fila) { // fila = la puso la fila, sin que tengas que prepararla
     const s = this.s, q = s.maq.find(x => x.id === maq), r = s.rollos.find(x => x.id === rollo), p = D.pieza(id); if (!q || !r || !this.libre(q)) return 'La impresora está ocupada'; if (!fila && !this.puede(15)) return 'Ya es muy tarde';
-    n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); if (!q.multi && aj) aj = { ...aj, multi:false }; if (q.cab || aj && aj.cab) aj = { ...aj, cab:q.cab }; const c = this.calcula(id, r.mat, aj, n); if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (aj && aj.multi && r.mat === 'tpu') return this.falta(r.id, c.g, true); const no = this.falta(r.id, c.g, c.a.multi); if (no) return no; const R = this.reparto(r.id, c.a.multi);
+    n = cl(Math.round(n) || 1, 1, this.cabe(id, q)); if (!q.multi && aj) aj = { ...aj, multi:false }; if (q.cab || aj && aj.cab) aj = { ...aj, cab:q.cab }; aj = { ...aj, ...this.afino(r) }; const c = this.calcula(id, r.mat, aj, n); if (this.enUso(r.id)) return 'Ese rollo está en uso'; if (aj && aj.multi && r.mat === 'tpu') return this.falta(r.id, c.g, true); const no = this.falta(r.id, c.g, c.a.multi); if (no) return no; const R = this.reparto(r.id, c.a.multi);
     let causa = null; const x = this.riesgos(q, r, id, c.a, n); for (const k of ['floja','soportes','humedad','temperatura','fria','velocidad','sucia','tapada','corrida','esquinas','nudo']) if (x[k] && this.rnd() < x[k]) { causa = k; break; } if (s.guia.mis === 1 && q.usos < 2) causa = null; // con la guía puesta, las dos primeras siempre salen
     const corta = causa && D.fallas[causa].tipo === 'perdida' ? ({ floja:.12, sucia:.25, soportes:.45, nudo:.3 })[causa] + this.rnd() * .3 : 0;
     q.trabajo = { id, n, a:c.a, rollo:r.id, rollos:c.a.multi ? R.map(x => [x[0], x[1]]) : null, cols:c.a.multi ? R.map(x => x[2]) : null, mat:r.mat, col:r.col, dura:c.h * 60, va:0, causa, corta, cal:c.cal, res:c.res, g:c.g, enc:enc || null };
