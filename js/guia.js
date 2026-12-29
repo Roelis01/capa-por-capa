@@ -23,6 +23,9 @@ Object.assign(P, {
     if (k === 1) return `<div class="caja">${cab('Tú eliges qué hacer')}<div class="tempo muest">${[['llavero', 0, 'Llavero'], ['patito', 1, 'Juguete'], ['cactus', 2, 'Maceta'], ['celular', 3, 'Base de celular']].map(([i, c, n]) => `<span>${foto(i, c)}<small>${n}</small></span>`).join('')}</div><p><b>Los diseños ya están hechos.</b> Escoges uno y la máquina trabaja sola. Lo chico tarda minutos y lo grande, toda la noche.</p>${pie('intro', 'Siguiente')}</div>`;
     return `<div class="caja">${cab('Y con eso pones tu negocio')}${vuelta()}<p>Tienes una impresora usada y <b>${$$(sola ? t.s.dinero : D.inicio)}</b>. Cada domingo pagas <b>${$$(t.pago())}</b> de tu casa y tu negocio. Lo que sobre es tuyo para crecer.</p>${sola ? '' : `<div class="cl nota">${P.cara('#0c7f77')}<p>«Soy Tere. Te voy diciendo qué tocar, un paso a la vez.»</p></div>`}<button class="bt gde" data-a="quita">${sola ? 'Entendido' : 'Empezar'}</button></div>`; },
 
+  // a quien ya había abierto el juego y nunca vendió nada
+  ofrece:() => `<div class="caja"><h2>¿Te explico cómo se juega?</h2><div class="cl">${P.cara('#0c7f77')}<p>«Veo que todavía no vendes nada. Si quieres, te digo qué tocar, un paso a la vez.» Tu partida sigue igual.</p></div><button class="bt gde" data-a="siguia">Sí, guíame</button><button class="bt tres" data-a="noguia">No, ya sé jugar</button></div>`,
+
   // ---- el paso que sigue. n: número, h: título, x: qué hacer, s: lo que late, b: botón propio ----
   mision(t) { const s = t.s, g = s.guia; if (g.mis !== 1) return null; const m = (n, h, x, q, b) => ({ n, h, x, s:q, b }), hizo = s.maq.some(q => q.usos > 0 || q.trabajo), V = enVenta(t), n = V.reduce((a, k) => a + k.n, 0), libre = s.maq.some(q => t.libre(q)), va = s.maq.some(q => q.trabajo), noche = s.min >= 19 * 60, L = t.lugarHoy(), plast = s.rollos.reduce((a, r) => a + r.g, 0), dif = modelos(t);
     const seca = s.maq.some(q => q.trabajo && q.trabajo.modo === 'secar');
