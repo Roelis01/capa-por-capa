@@ -1,0 +1,56 @@
+// Páginas: árbol de mejoras, taller, colección y ajustes.
+{
+const D = DATA, $ = (s, r = document) => r.querySelector(s), SFX = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'De'];
+const fmt = x => { if (!Number.isFinite(x)) return '∞'; if (x < 10) return x ? String(Math.round(x * 10) / 10) : '0'; if (x < 1000) return String(Math.floor(x)); const e = Math.floor(Math.log10(x) / 3 + 1e-9); if (e >= SFX.length) { const p = Math.floor(Math.log10(x)); return (x / 10 ** p).toFixed(1) + 'e' + p; } const v = x / 1000 ** e; return (v < 10 ? Math.floor(v * 100) / 100 : v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)) + SFX[e]; };
+const time = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} days`;
+const pct = v => `${Math.round((v - 1) * 100)}%`, n1 = v => String(Math.round(v * 100) / 100);
+const EFF = { // qué hace cada mejora, en palabras
+  flow:n => `Each layer comes out ${pct(n.v)} thicker.`, rate:n => `${pct(n.v)} more layers per second.`, rad:n => `You cover ${Math.round(n.v / D.base.rad * 100)}% more bed at once.`, time:n => `+${n1(n.v * 10)} g of filament on every spool.`, count:n => `${n.v} more orders on the bed.`, spawn:n => `Orders arrive ${pct(n.v)} more often.`, val:n => `Everything is worth ${pct(n.v)} more.`,
+  gold:n => `+${n1(n.v * 100)}% golden pieces, worth ×${D.gold}.`, crit:n => `+${n1(n.v * 100)}% perfect layers, worth three.`, cw:n => `Your streak lasts ${n1(n.v)} s longer.`, cv:n => `Each piece in the streak adds ${n1(n.v * 100)}% more.`, turbo:() => 'Every 22 pieces you go turbo: faster, bigger and double pay.', turboT:n => `Turbo lasts ${n1(n.v)} s longer.`, cards:() => 'While you print you level up and choose one of three cards.', card:n => D.cards[n.v].text + ' Joins your deck.',
+  boss:n => `You print giant pieces ${pct(n.v)} faster.`, idle:n => `Your workshop earns ${pct(n.v)} more.`, knot:() => 'Touching spaghetti cuts it and sells it for recycling.', save:n => `Each finished piece gives back ${n1(n.v * 10)} g.`, big:() => 'Big pieces appear sooner.', reroll:() => 'You can swap cards one more time per print.', choice:() => 'You choose from four cards.', start:() => 'You start each print with a random card.', xp:n => `You level up ${pct(n.v)} faster.`,
+};
+let G, sel = null; const thumb = (i, big) => i < 36 ? View.thumb(D.pieces[i].id, View.tints(D.pieces[i].s)[(i % 6) % 5]) : View.thumb(D.scales[i - 36].boss[0], View.tints(i - 36)[0]);
+// Las miniaturas se dibujan de a poco para no congelar la pantalla
+const ready = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; let filling = false;
+const pic = (i, cls = '', alt = '') => { if (!ready[i]) setTimeout(fill, 0); return `<img class="${cls}" alt="${alt}" data-th="${i}" src="${ready[i] || BLANK}">`; };
+function fill() { if (filling) return; filling = true; const step = () => { const l = [...document.querySelectorAll('img[data-th]')].filter(e => e.getAttribute('src') === BLANK), t = performance.now(); if (!l.length) { filling = false; return; } for (const e of l) { const i = +e.dataset.th; e.src = ready[i] ||= thumb(i); if (performance.now() - t > 9) break; } requestAnimationFrame(step); }; requestAnimationFrame(step); }
+const scaleName = n => D.scales[n % 6].name, stageName = n => (n >= 6 ? `Universe ${Math.floor(n / 6) + 1} · ` : '') + scaleName(n);
+
+function nodeState(id) { const n = D.nodes[id], l = G.lv(id); return !G.open(id) ? 'hid' : (l ? 'has' : '') + (l >= n.max ? ' max' : '') + (G.can(id) ? ' can' : ''); }
+function drawNode(id, pop) { const e = $(`#n-${id}`); if (!e) return; const n = D.nodes[id], l = G.lv(id), open = G.open(id); e.className = `nd ${n.gear ? 'g' : ''} ${nodeState(id)} ${sel === id ? 'sel' : ''} ${pop ? 'pop' : ''}`; e.innerHTML = icon(open ? n.eff === 'card' ? D.cards[n.v].icon : n.eff : 'lock') + (open ? `<small>${n.max === 999 ? 'Lv. ' + l : `${l}/${n.max}`}</small>` : ''); e.setAttribute('aria-label', open ? `${n.name}, level ${l}` : 'Undiscovered upgrade'); }
+function tree() {
+  const box = $('#tree .scroll'), top = Math.min(6, G.s.top); let h = '';
+  for (let s = 0; s <= top; s++) { const sec = D.tree[s], rows = Math.max(...sec.map(n => n[1])) + 1, x = c => 10 + c * 20, y = r => r * 100 + 34, bg = s < 6 ? View.bed(s) : '#5a2a86';
+    h += `<div class="sec" style="background:${bg};--bed:${bg}"><h2>${s < 6 ? D.scales[s].name : 'Beyond'}</h2>${s === 6 ? '<p>These upgrades have no limit.</p>' : ''}<div class="grid" style="height:${rows * 100}px"><svg class="ln" viewBox="0 0 100 ${rows * 100}" preserveAspectRatio="none">${sec.filter(n => n[8]).map(n => { const p = D.nodes[n[8]]; return `<path id="l-${n[0]}" d="M${x(p.col)} ${y(p.row)}L${x(n[2])} ${y(n[1])}" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>${sec.map(n => `<button id="n-${n[0]}" data-n="${n[0]}" style="left:${x(n[2])}%;top:${y(n[1])}px"></button>`).join('')}</div></div>`; }
+  if (top < 6) h += `<div class="lock">${pic(36 + top)}<div><b>${D.scales[top + 1] ? D.scales[top + 1].name : 'Beyond'}</b><p>Finish ${D.scales[top].boss[1] === 'The universe' ? 'the universe' : 'the giant piece “' + D.scales[top].boss[1] + '”'} to open this part.</p></div></div>`;
+  box.innerHTML = h; if (!sel || !D.nodes[sel] || !G.open(sel)) { const b = G.buyable().sort((a, c) => G.cost(a) - G.cost(c)); sel = b[0] || null; } refreshTree();
+}
+function refreshTree(pop) { for (const e of document.querySelectorAll('#tree .nd, #tree [data-n]')) drawNode(e.dataset.n, e.dataset.n === pop); for (const l of document.querySelectorAll('#tree .ln path')) l.setAttribute('opacity', G.lv(l.id.slice(2)) ? .95 : G.open(l.id.slice(2)) ? .5 : .16); panel(); }
+function panel() {
+  const p = $('#node'); if (!sel) { p.innerHTML = ''; return; } const n = D.nodes[sel], l = G.lv(sel), open = G.open(sel), c = G.cost(sel);
+  if (!open) { p.innerHTML = `<div><b>Undiscovered</b><p>Buy “${D.nodes[n.req].name}” first.</p></div>`; return; }
+  const max = l >= n.max, can = G.can(sel), have = n.gear ? G.s.gears : G.s.coins; p.innerHTML = `<div><b>${n.name}</b><p>${EFF[n.eff](n)}</p></div><button id="buyN" class="buy ${can ? '' : 'off'}">${max ? 'Complete' : `<span class="price ${n.gear ? 'gear' : 'coin'}">${fmt(c)}</span>${can ? '' : `<small>${fmt(c - have)} short</small>`}`}</button>`;
+}
+function shop() {
+  const box = $('#shop .scroll'), f = G.s.counts.map((c, i) => c ? i : -1).filter(i => i >= 0).reverse();
+  box.innerHTML = `<h2>Your workshop</h2><p>Every piece you've printed has its own printer here. They work by themselves, even with the game closed.</p><div class="bin"><span class="price coin" id="binN"></span><p id="binT"></p><div class="go"><button class="buy" id="take">Collect</button><button class="buy" id="allUp">Upgrade all<small>uses up to half</small></button></div></div>` + f.map(i => `<div class="pr" id="p-${i}">${pic(i)}<div><b>${D.pieces[i].name}</b><p></p><div class="meter"><i></i></div></div><button class="buy" data-p="${i}"></button></div>`).join('');
+  refreshShop();
+}
+function refreshShop() {
+  if (!$('#binN')) return; const inc = G.income(); $('#binN').textContent = fmt(G.s.bin); $('#binT').textContent = inc ? `Earns ${fmt(inc * 60)} per minute. The box holds up to ${D.shop.hours} hours.` : 'Buy your first printer down here.'; $('#take').classList.toggle('off', G.s.bin < 1); $('#allUp').classList.toggle('off', G.shopBest() < 0);
+  for (const e of document.querySelectorAll('#shop .pr')) { const i = +e.id.slice(2), l = G.s.shop[i], c = G.shopCost(i), b = $('.buy', e); $('p', e).textContent = l ? `Level ${l} · ${fmt(G.shopRate(i) * 60)}/min` : 'No printer'; $('.meter i', e).style.width = l % 10 * 10 + '%'; b.innerHTML = `<span class="price coin">${fmt(c)}</span><small>${l ? (l + 1) % 10 === 0 ? 'duplica' : '+1 level' : 'comprar'}</small>`; b.classList.toggle('off', c > G.s.coins); }
+}
+function album() {
+  const st = G.starSum(), star = (n, m = 5) => `<div class="st">${Array.from({ length:m }, (_, k) => `<span class="${k < n ? 'on' : ''}">${icon('gold')}</span>`).join('')}</div>`;
+  let h = `<h2>Collection</h2><p>Each star raises everything you earn by 1% and improves that printer. You have ${st} of ${36 * 5}.</p>`;
+  for (let s = 0; s <= Math.min(5, G.s.top); s++) h += `<h3>${D.scales[s].name}</h3><div class="al">${D.scales[s].pieces.map((p, k) => { const i = s * 6 + k, n = G.s.counts[i], q = G.starsOf(i); return `<div class="${n ? '' : 'no'}">${pic(i)}${n ? p[1] : '¿?'}${star(q)}<small>${n ? q < 5 ? `${fmt(n)}/${fmt(D.stars[q])}` : fmt(n) : 'not printed'}</small></div>`; }).join('')}</div>`;
+  if (G.S.cards) h += `<h3>Your cards</h3><p>Upgrade them with gears: each level makes them 10% stronger, forever.</p>` + Object.entries(D.cards).filter(([k]) => G.cardHave(k)).map(([k, c]) => { const l = G.s.up[k] || 0, q = G.upCost(k); return `<div class="pr">${icon(c.icon)}<div><b>${c.name}</b><p>${c.text}</p><div class="pips">${D.cardUp.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy ${q && q <= G.s.gears ? '' : 'off'}" data-up="${k}">${q ? `<span class="price gear">${q}</span>` : 'Maxed out'}</button></div>`; }).join('');
+  h += `<h3>Fusions</h3><p>Raise two cards to level 2 in the same print and look for their match.</p>` + Object.entries(D.fusions).map(([k, f]) => { const ok = G.s.fus.includes(k); return `<div class="fu ${ok ? '' : 'no'}">${icon(ok ? k : 'lock')}<div><b>${ok ? f.name : 'Secret fusion'}</b><p>${ok ? f.text : `Hint: ${D.cards[f.of[0]].name} and another card.`}</p></div></div>`; }).join('');
+  $('#album .scroll').innerHTML = h;
+}
+function more() {
+  const s = G.s, sw = (k, t) => `<button class="set" role="switch" data-opt="${k}" aria-checked="${s.opt[k]}">${t}<i></i></button>`;
+  $('#more .scroll').innerHTML = `<h2>More</h2><h3>Settings</h3>${sw('fx', 'Sounds')}${sw('music', 'Music')}${sw('vib', 'Vibration')}${sw('nums', 'Numbers while printing')}<h3>Your numbers</h3><dl>${[['Prints', fmt(s.runs)], ['Pieces finished', fmt(s.total)], ['Giant pieces', fmt(s.bosses)], ['Best streak', fmt(s.combo)], ['Missions completed', fmt(s.mdone)], ['Fusions discovered', `${s.fus.length} of ${Object.keys(D.fusions).length}`], ['Total coins', fmt(s.earned)], ['Time printing', time(s.secs)]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${s.laws.length ? `<h3>Laws of your universes</h3>${s.laws.map(l => D.laws.find(x => x.id === l)).map(l => `<p>${l.name}: ${l.text}</p>`).join('')}` : ''}<h3>Backup</h3><p>Your game saves itself in this browser. Copy the code so you don't lose it, or to move it to another phone.</p><button class="wide" id="copy">Copy my code</button><label for="code">Backup code</label><textarea id="code" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button class="wide" id="load">Load this code</button><h3>Start over</h3><button class="wide bad" id="wipe">Delete my game</button>`;
+}
+self.Pages = { pic, init(g) { G = g; }, fmt, time, thumb, stageName, scaleName, EFF, tree, refreshTree, shop, refreshShop, album, more, get sel() { return sel; }, pick(id) { sel = id; refreshTree(); }, fresh() { sel = null; } };
+}

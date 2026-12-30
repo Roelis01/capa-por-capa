@@ -33,7 +33,7 @@ const HACE = {
   apaga:async b => { b.disabled = true; const c = lee(), id = c.id; pon({ ...c, si:0, visto:1 }); let bien = !id; if (id) try { bien = (await correo('/d', { id, borra:true })).ok; } catch {}
     if (bien) { pon({ si:0, visto:1 }); previo = 1; } if ($('#comparte')) detalle(id ? bien ? 'También se borró lo que ya se había mandado.' : 'No hubo conexión para borrar lo anterior; se intentará la próxima vez que abras el juego.' : ''); JUEGO.pinta(); },
   opinion:async b => { const o = OP || {}, r = $('#respuesta'); if (!['sigue', 'nivel', 'antes', 'aburre', 'confuso', 'gusto'].some(k => String(o[k] || '').trim())) { r.textContent = 'Contesta al menos una pregunta.'; return; }
-    b.disabled = true; r.textContent = 'Enviando…'; const s = JUEGO.t.s, c = lee(), x = { sigue:o.sigue, nivel:o.nivel, antes:o.antes, aburre:o.aburre, confuso:o.confuso, gusto:o.gusto, dia:s.dia, min:Math.round((s.guia.seg || 0) / 60), id:encendidas() ? c.id : undefined };
+    b.disabled = true; r.textContent = 'Enviando…'; const s = JUEGO.t.s, c = lee(), es = v => self.IDIOMA ? IDIOMA.es(v) : v, x = { sigue:es(o.sigue), nivel:es(o.nivel), antes:es(o.antes), aburre:o.aburre, confuso:o.confuso, gusto:o.gusto, dia:s.dia, min:Math.round((s.guia.seg || 0) / 60), id:encendidas() ? c.id : undefined };
     let bien = false; try { bien = !robot && (await correo('/o', x)).ok; } catch {}
     const q = $('#respuesta'); if (bien) for (const k of Object.keys(o)) delete o[k]; if (!q) return; if (bien) { b.textContent = 'Enviada'; q.textContent = '¡Gracias! Tu opinión ya llegó.'; } else { b.disabled = false; q.textContent = 'No se pudo enviar. Revisa tu internet y vuelve a intentar; lo que escribiste sigue aquí.'; } },
 };

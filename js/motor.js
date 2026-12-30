@@ -240,7 +240,7 @@ class Taller {
 
   // ---- cómo va el negocio ----
   semanas(n = 6) { // lo que quedó cada semana, sin contar inversiones ni préstamos
-    const L = [], no = ['maquina', 'prestamo', 'remate'], pri = this.s.libro.length ? Math.ceil((this.s.libro[0][0] + (this.s.libro.length > 590 ? 6 : 0)) / 7) : this.semana; for (let w = Math.max(pri, this.semana - n + 1); w <= this.semana; w++) L.push({ w, x:this.s.libro.reduce((a, l) => a + (Math.ceil(l[0] / 7) === w && !no.includes(l[1]) && l[3] !== 'Entrada del local' && !(l[1] === 'local' && l[2] < 0) ? l[2] : 0), 0) }); return L; }
+    const L = [], no = ['maquina', 'prestamo', 'remate'], pri = this.s.libro.length ? Math.ceil((this.s.libro[0][0] + (this.s.libro.length > 590 ? 6 : 0)) / 7) : this.semana; for (let w = Math.max(pri, this.semana - n + 1); w <= this.semana; w++) L.push({ w, x:this.s.libro.reduce((a, l) => a + (Math.ceil(l[0] / 7) === w && !no.includes(l[1]) && !(l[1] === 'equipo' && l[2] === -D.local.entra) && !(l[1] === 'local' && l[2] < 0) ? l[2] : 0), 0) }); return L; }
   rinde() { // cuánto deja cada pieza por hora de impresora, a su precio de hoy
     const s = this.s, ids = new Set([...s.stock.filter(k => !k.enc).map(k => k.id), ...Object.keys(s.vend)]); return [...ids].filter(id => D.piezas[id] && this.permiso(id)).map(id => ({ id, ph:this.senal(id, 'pla', null, this.precio(id)).ph })).sort((a, b) => b.ph - a.ph); }
 

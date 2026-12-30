@@ -1,0 +1,78 @@
+// Laminador: corta la malla de una pieza en capas y saca el recorrido real de la boquilla.
+// No sabe nada del juego ni de la pantalla. Entra una lista de triángulos en milímetros (y hacia arriba) y salen líneas.
+(function (raiz) {
+const INF = 1e12, TIPOS = [
+  // clave, nombre, color, velocidad en mm/s
+  ['exterior', 'Outer wall', '#ff7a1c', 200], ['interior', 'Inner wall', '#ffd23e', 300], ['voladizo', 'Overhang wall', '#2f5bff', 50],
+  ['relleno', 'Infill', '#b3264a', 270], ['solido', 'Solid infill', '#9a5cff', 250], ['techo', 'Top surface', '#ff3d6e', 200],
+  ['base', 'Bottom surface', '#1fb6a6', 105], ['puente', 'Bridge', '#4ab8ff', 50], ['soporte', 'Support', '#2fb36a', 150], ['interfaz', 'Support interface', '#0c7f4a', 80],
+  ['planchado', 'Ironing', '#ff9ac0', 30], ['viaje', 'Travel without plastic', '#8fa0b8', 500],
+].map(([k, n, c, v], i) => ({ k, n, c, v, i })), T = Object.fromEntries(TIPOS.map(x => [x.k, x.i]));
+
+// distancia al cuadrado en una dirección (Felzenszwalb y Huttenlocher)
+function edt1(f, n, paso, ini, d, v, z) { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 0; q < n; q++) d[q] = f[ini + q * paso]; const g = d.slice(0, n);
+  for (let q = 1; q < n; q++) { let s; do { const r = v[k]; s = (g[q] - g[r] + q * q - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = INF; }
+  for (let q = 0, j = 0; q < n; q++) { while (z[j + 1] < q) j++; const r = v[j]; f[ini + q * paso] = g[r] + (q - r) * (q - r); } }
+
+class Laminado {
+  constructor(tri, o = {}) {
+    Object.assign(this, { capa:.2, w:.42, par:2, rel:15, patron:'cuadricula', sop:false, plancha:false, techos:4, pisos:3, max:180 }, o); this.tri = tri;
+    let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < tri.length; i += 3) for (let k = 0; k < 3; k++) { const x = tri[i + k]; if (x < a[k]) a[k] = x; if (x > b[k]) b[k] = x; }
+    this.min = a; this.maxi = b; this.alto = b[1] - a[1]; this.n = Math.max(1, Math.round(this.alto / this.capa)); const lado = Math.max(b[0] - a[0], b[2] - a[2]); this.cel = Math.max(.16, lado / this.max); const m = this.sop ? 6 : 4;
+    this.W = Math.ceil((b[0] - a[0]) / this.cel) + m * 2; this.H = Math.ceil((b[2] - a[2]) / this.cel) + m * 2; this.x0 = a[0] - m * this.cel; this.z0 = a[2] - m * this.cel;
+    const N = this.W * this.H, L = Math.max(this.W, this.H) + 2; this.N = N; this.sd = []; this.arr = null; this.aba = null; this.apoyo = null; this.hecha = []; this.fase = 0; this.i = 0;
+    this._o = new Float64Array(N); this._i = new Float64Array(N); this._d = new Float64Array(L); this._v = new Int32Array(L); this._z = new Float64Array(L + 1); this._c = new Float32Array(N);
+    // triángulos por capa, para no revisarlos todos cada vez
+    this.cubo = Array.from({ length:this.n }, () => []); for (let t = 0; t < tri.length; t += 9) { const lo = Math.min(tri[t + 1], tri[t + 4], tri[t + 7]) - a[1], hi = Math.max(tri[t + 1], tri[t + 4], tri[t + 7]) - a[1]; for (let k = Math.max(0, Math.ceil(lo / this.capa - .5)); k < this.n && (k + .5) * this.capa <= hi; k++) this.cubo[k].push(t); }
+    this.mm = new Float64Array(TIPOS.length); this.seg = new Float64Array(TIPOS.length); this.porCapa = [];
+  }
+  get lineaArea() { const h = this.capa; return (this.w - h) * h + Math.PI * h * h / 4; }
+  // corte de la malla a una altura: segmentos con el sólido siempre del mismo lado
+  corte(k) { const T3 = this.tri, y = this.min[1] + (k + .5) * this.capa + 1e-5, S = []; for (const t of this.cubo[k]) { const P = []; for (let e = 0; e < 3; e++) { const p = t + e * 3, q = t + (e + 1) % 3 * 3, a = T3[p + 1] - y, b = T3[q + 1] - y; if (a > 0 !== b > 0) { const u = a / (a - b); P.push(T3[p] + (T3[q] - T3[p]) * u, T3[p + 2] + (T3[q + 2] - T3[p + 2]) * u, a > 0 ? 1 : 0); } } if (P.length !== 6) continue; if (P[2]) S.push(P[0], P[1], P[3], P[4]); else S.push(P[3], P[4], P[0], P[1]); } return S; }
+  // relleno por número de vueltas: une los sólidos encimados como si fueran uno
+  cubre(S) { const { W, H, cel, x0, z0, _c:C } = this, sub = 3; C.fill(0); const F = Array.from({ length:H * sub }, () => null);
+    for (let s = 0; s < S.length; s += 4) { let ax = S[s], az = S[s + 1], bx = S[s + 2], bz = S[s + 3], d = 1; if (az === bz) continue; if (az > bz) { [ax, az, bx, bz] = [bx, bz, ax, az]; d = -1; } const u = (az - z0) / cel * sub - .5, w = (bz - z0) / cel * sub - .5; for (let r = Math.max(0, Math.ceil(u)); r < w && r < F.length; r++) (F[r] ||= []).push([(ax + (bx - ax) * (r - u) / (w - u) - x0) / cel, d]); }
+    for (let r = 0; r < F.length; r++) { const L = F[r]; if (!L) continue; L.sort((a, b) => a[0] - b[0]); let v = 0, ini = 0; const o = Math.floor(r / sub) * W; for (const [x, d] of L) { const a = v; v += d; if (a <= 0 && v > 0) ini = x; else if (a > 0 && v <= 0) { const p = Math.max(0, ini), q = Math.min(W, x), i = Math.floor(p), j = Math.floor(q); if (i === j) C[o + i] += (q - p) / sub; else { C[o + i] += (i + 1 - p) / sub; for (let c = i + 1; c < j; c++) C[o + c] += 1 / sub; if (j < W) C[o + j] += (q - j) / sub; } } } } return C; }
+  // distancia al borde en milímetros: positiva adentro
+  distancia(C) { const { W, H, N, _o:O, _i:I, cel } = this; for (let i = 0; i < N; i++) { const a = C[i]; if (a > .996) { O[i] = 0; I[i] = INF; } else if (a < .004) { O[i] = INF; I[i] = 0; } else { const d = .5 - a; O[i] = d > 0 ? d * d : 0; I[i] = d < 0 ? d * d : 0; } }
+    for (const f of [O, I]) { for (let x = 0; x < W; x++) edt1(f, H, W, x, this._d, this._v, this._z); for (let y = 0; y < H; y++) edt1(f, W, 1, y * W, this._d, this._v, this._z); }
+    const R = new Int16Array(N); for (let i = 0; i < N; i++) R[i] = Math.max(-30000, Math.min(30000, (Math.sqrt(I[i]) - Math.sqrt(O[i])) * cel * 1000)); return R; }
+  // Trabaja por ratos para no trabar la pantalla. Regresa el avance de 0 a 1
+  avanza(ms = 8) { const fin = Date.now() + ms; do { if (this.fase === 0) { this.sd.push(this.distancia(this.cubre(this.corte(this.i)))); if (++this.i === this.n) { this.fase = 1; this.i = 0; } } else if (this.fase === 1) { this.vecinos(); this.fase = 2; } else if (this.fase === 2) { this.lineas(this.i); if (++this.i === this.n) this.fase = 3; } } while (this.fase < 3 && Date.now() < fin); return this.avance; }
+  get avance() { return this.fase === 3 ? 1 : this.fase === 0 ? this.i / this.n * .55 : .55 + (this.fase === 2 ? this.i / this.n * .45 : 0); }
+  todo() { while (this.fase < 3) this.avanza(1e6); return this; }
+  // cuántas capas seguidas hay arriba y abajo de cada punto, y dónde hace falta soporte
+  vecinos() { const { n, N, sd } = this, up = [], dn = []; for (let k = 0; k < n; k++) { const a = new Uint8Array(N), p = dn[k - 1], s = sd[k]; for (let i = 0; i < N; i++) a[i] = s[i] > 0 ? Math.min(250, (p ? p[i] : 0) + 1) : 0; dn.push(a); } for (let k = n - 1; k >= 0; k--) { const a = new Uint8Array(N), p = up[k + 1], s = sd[k]; for (let i = 0; i < N; i++) a[i] = s[i] > 0 ? Math.min(250, (p ? p[i] : 0) + 1) : 0; up[k] = a; } this.arr = up; this.aba = dn;
+    if (!this.sop) return; const m = Math.max(1, Math.round(1.2 / this.capa)), lim = -1.65e3, ex = Math.max(1, Math.round(1.3 / this.cel)), A = []; let prev = null; for (let k = n - 1; k >= 0; k--) { const a = new Uint8Array(N), nace = [], s = sd[k], arriba = sd[k + 1], b = sd[k + 1 - m]; for (let i = 0; i < N; i++) { let v = prev && prev[i] ? Math.min(250, prev[i] + 1) : 0; if (!v && arriba && arriba[i] > 0 && b && b[i] < lim && s[i] <= 0) v = 1; a[i] = v && s[i] < -300 ? v : 0; if (v === 1) nace.push(i); } for (const i of nace) for (let y = -ex; y <= ex; y++) for (let x = -ex; x <= ex; x++) { const j = i + y * this.W + x; if (j >= 0 && j < N && !a[j] && s[j] < -300) a[j] = 1; } A[k] = a; prev = a; } this.apoyo = A; }
+  // curvas de nivel cerradas de un campo (cuadros que marchan)
+  curvas(f, nivel, dentro) { const { W, H, cel, x0, z0 } = this, E = new Map(), P = [], pt = (key, x, y) => { let i = E.get(key); if (i === undefined) { i = P.length; E.set(key, i); P.push([x0 + (x + .5) * cel, z0 + (y + .5) * cel, -1, -1]); } return i; }, une = (a, b) => { P[a][2] = b; P[b][3] = a; };
+    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) { const i = y * W + x, a = f(i) - nivel, b = f(i + 1) - nivel, c = f(i + W + 1) - nivel, d = f(i + W) - nivel, k = (a > 0) | (b > 0) << 1 | (c > 0) << 2 | (d > 0) << 3; if (!k || k === 15 || dentro && !dentro(i)) continue;
+      const n = () => pt(i * 2, x + a / (a - b), y), s = () => pt((i + W) * 2, x + d / (d - c), y + 1), o = () => pt(i * 2 + 1, x, y + a / (a - d)), e = () => pt((i + 1) * 2 + 1, x + 1, y + b / (b - c));
+      switch (k) { case 1: une(n(), o()); break; case 2: une(e(), n()); break; case 3: une(e(), o()); break; case 4: une(s(), e()); break; case 5: une(n(), e()); une(s(), o()); break; case 6: une(s(), n()); break; case 7: une(s(), o()); break; case 8: une(o(), s()); break; case 9: une(n(), s()); break; case 10: une(o(), n()); une(e(), s()); break; case 11: une(e(), s()); break; case 12: une(o(), e()); break; case 13: une(n(), e()); break; case 14: une(o(), n()); break; } }
+    const V = new Uint8Array(P.length), R = [], sigue = (i, L) => { let j = i; while (j >= 0 && !V[j]) { V[j] = 1; L.push(P[j][0], P[j][1]); j = P[j][2]; } return j; };
+    for (let i = 0; i < P.length; i++) if (!V[i] && P[i][3] < 0) { const L = []; sigue(i, L); if (L.length > 2) R.push({ p:L, c:false }); } for (let i = 0; i < P.length; i++) if (!V[i]) { const L = []; sigue(i, L); if (L.length > 4) R.push({ p:L, c:true }); } return R; }
+  lineas(k) { if (this.hecha[k]) return this.hecha[k]; const { w, par, sd, W, H, N, cel, x0, z0, arr, aba, capa } = this, s = sd[k], bajo = sd[k - 1], up = arr[k], dn = aba[k], R = [], f = i => s[i] / 1000, cual = (x, z) => { const a = Math.floor((x - x0) / cel), b = Math.floor((z - z0) / cel); return a < 0 || b < 0 || a >= W || b >= H ? -1 : b * W + a; };
+    const mete = (t, p) => { if (p.length > 3) R.push({ t, p }); };
+    // paredes: de adentro hacia afuera, y la costura atrás
+    for (let q = par - 1; q >= 0; q--) for (const { p, c } of this.curvas(f, w * (q + .5))) { let L = simple(p, c, .035); if (L.length < 6 && c) continue; let lar = 0; for (let i = 2; i < L.length; i += 2) lar += Math.hypot(L[i] - L[i - 2], L[i + 1] - L[i - 1]); if (lar < w * 2) continue; if (c) { let m = 0; for (let i = 0; i < L.length; i += 2) if (L[i + 1] < L[m + 1]) m = i; L = [...L.slice(m), ...L.slice(0, m)]; L.push(L[0], L[1]); }
+      const t = q ? T.interior : T.exterior; if (!bajo) { mete(t, L); continue; } let A = [L[0], L[1]], ta = null; for (let i = 2; i < L.length; i += 2) { const j = cual((L[i] + L[i - 2]) / 2, (L[i + 1] + L[i - 1]) / 2), u = j >= 0 && bajo[j] < -w * 350 ? T.voladizo : t; if (ta !== null && u !== ta) { mete(ta, A); A = [L[i - 2], L[i - 1]]; } ta = u; A.push(L[i], L[i + 1]); } mete(ta, A); }
+    // zonas de adentro: 1 relleno, 2 sólido, 3 techo, 4 base, 5 puente, 6 soporte, 7 interfaz
+    const Z = this._zona ||= new Uint8Array(N), borde = (par * w + w * .12) * 1000; Z.fill(0); const ap = this.apoyo && this.apoyo[k]; for (let i = 0; i < N; i++) { if (s[i] > borde) Z[i] = up[i] === 1 ? 3 : dn[i] === 1 ? (k ? 5 : 4) : up[i] <= this.techos || dn[i] <= this.pisos || this.rel >= 100 ? 2 : 1; else if (ap && ap[i]) Z[i] = ap[i] <= 2 ? 7 : 6; }
+    const TZ = [0, T.relleno, T.solido, T.techo, T.base, T.puente, T.soporte, T.interfaz], raya = (ang, paso, sirve, tipo, corr = 0) => { const c = Math.cos(ang), n = Math.sin(ang), cx = x0 + W * cel / 2, cz = z0 + H * cel / 2, rad = Math.hypot(W, H) * cel / 2, dt = cel * .7; let ida = false; for (let v = Math.ceil((-rad - corr) / paso) * paso + corr; v < rad; v += paso) { const L = []; let ini = null, zz = 0, u = -rad; for (; u <= rad; u += dt) { const j = cual(cx + u * c - v * n, cz + u * n + v * c), z = j >= 0 && sirve(j) ? Z[j] : 0; if (z !== zz) { if (zz && u - ini > w * 1.2) L.push([zz, ini, u - dt]); ini = u; zz = z; } } if (ida) L.reverse(); for (const [z, a, b] of L) { const p = [cx + a * c - v * n, cz + a * n + v * c, cx + b * c - v * n, cz + b * n + v * c]; mete(tipo ?? TZ[z], ida ? [p[2], p[3], p[0], p[1]] : p); } if (L.length) ida = !ida; } };
+    const hay = new Set(Z); if (hay.has(2) || hay.has(3) || hay.has(4) || hay.has(5)) raya(k % 2 ? Math.PI * .75 : Math.PI / 4, w, j => Z[j] > 1 && Z[j] < 6);
+    if (hay.has(1) && this.rel > 0) { const ro = this.rel / 100, esR = j => Z[j] === 1; if (this.patron === 'giroide') { const om = Math.PI * 2 / (w * 2.42 / ro), y = (k + .5) * capa * om; for (const { p } of this.curvas(i => { const x = (i % W) * cel * om, z = Math.floor(i / W) * cel * om; return Math.sin(x) * Math.cos(y) + Math.sin(y) * Math.cos(z) + Math.sin(z) * Math.cos(x); }, 0, esR)) mete(T.relleno, simple(p, false, .05)); }
+      else if (this.patron === 'adaptable') { const paso = 2 * w / ro, cerca = j => Math.min(s[j] / 1000 - par * w, (up[j] - this.techos) * capa, (dn[j] - this.pisos) * capa); for (const a of [Math.PI / 4, Math.PI * .75]) { raya(a, paso * 2, esR); raya(a, paso * 2, j => esR(j) && cerca(j) < paso, undefined, paso); } }
+      else for (const a of [Math.PI / 4, Math.PI * .75]) raya(a, 2 * w / ro, esR); }
+    if (hay.has(6)) raya(0, 2.6, j => Z[j] === 6); if (hay.has(7)) raya(Math.PI / 2, .8, j => Z[j] === 7);
+    if (this.plancha && hay.has(3)) raya(k % 2 ? Math.PI * .75 : Math.PI / 4, .15, j => Z[j] === 3, T.planchado);
+    // orden y viajes
+    const S = []; let x = null, z, tot = 0; for (const l of R) { const p = l.p; if (x !== null) { const d = Math.hypot(p[0] - x, p[1] - z); if (d > w * 1.6) S.push({ t:T.viaje, p:[x, z, p[0], p[1]] }); } S.push(l); x = p[p.length - 2]; z = p[p.length - 1]; }
+    for (const l of S) { let m = 0, seg = 0, D = 0, t = 0; const V = Math.min(k ? 1e9 : 50, TIPOS[l.t].v), P = l.p, frena = () => { if (D) seg += t + Math.min(D / t, Math.sqrt(D * 5000)) / 5000; D = t = 0; }; // acelera y frena en cada esquina; en las curvas suaves solo baja la velocidad
+      for (let i = 2; i < P.length; i += 2) { const dx = P[i] - P[i - 2], dy = P[i + 1] - P[i - 1], d = Math.hypot(dx, dy); if (!d) continue; let v = V; if (i > 2) { const ax = P[i - 2] - P[i - 4], ay = P[i - 1] - P[i - 3], g = Math.abs(Math.atan2(ax * dy - ay * dx, ax * dx + ay * dy)); if (g > .6) frena(); else if (g > .02) v = Math.min(V, Math.max(20, Math.sqrt(5000 * d / g))); } m += d; D += d; t += d / v; } frena(); l.mm = m; this.mm[l.t] += m; this.seg[l.t] += seg; tot += seg; } this.porCapa[k] = tot; return this.hecha[k] = S; }
+  // el planchado casi no saca plástico
+  gramos(ro = 1.24) { let g = 0; for (const t of TIPOS) if (t.k !== 'viaje') g += this.mm[t.i] * (t.k === 'planchado' ? .06 : 1); return g * this.w * this.capa * ro / 1000; }
+}
+// quita puntos que no cambian la forma (Douglas y Peucker)
+function simple(p, c, tol) { const n = p.length / 2; if (n < 4) return p; const K = new Uint8Array(n), pila = []; K[0] = K[n - 1] = 1; if (c) { const m = n >> 1; K[m] = 1; pila.push([0, m], [m, n - 1]); } else pila.push([0, n - 1]); while (pila.length) { const [a, b] = pila.pop(), ax = p[a * 2], ay = p[a * 2 + 1], dx = p[b * 2] - ax, dy = p[b * 2 + 1] - ay, L = Math.hypot(dx, dy) || 1e-9; let m = tol, k = -1; for (let i = a + 1; i < b; i++) { const d = Math.abs((p[i * 2] - ax) * dy - (p[i * 2 + 1] - ay) * dx) / L; if (d > m) { m = d; k = i; } } if (k > 0) { K[k] = 1; pila.push([a, k], [k, b]); } } const R = []; for (let i = 0; i < n; i++) if (K[i]) R.push(p[i * 2], p[i * 2 + 1]); return R; }
+const X = { Laminado, TIPOS, T, simple }; if (typeof module !== 'undefined') module.exports = X; else raiz.Laminador = X;
+})(typeof self !== 'undefined' ? self : this);
