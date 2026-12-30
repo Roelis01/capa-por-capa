@@ -5,3 +5,8 @@
 #comparte .bt.cerrar{background:none;box-shadow:none;color:var(--suave)}
 #fuera{position:absolute;left:12px;right:12px;top:calc(70px + var(--top));z-index:55;background:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:9px;box-shadow:0 4px 20px #2a103855}
 #fuera p{font-size:15px;line-height:1.35}
+
+#avisodatos{position:absolute;left:12px;right:12px;top:calc(70px + var(--top));z-index:54;background:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:9px;box-shadow:0 4px 20px #2a103855}
+#avisodatos p{font-size:15px;line-height:1.35}
+.avisa{font-size:13px;line-height:1.35;text-align:center;color:var(--suave)}.avisa .lk{font-size:13px;display:inline;padding:4px}
+#comparte .caja p{font-size:15px;line-height:1.4}#respuesta:empty{display:none}#respuesta{text-align:center}
