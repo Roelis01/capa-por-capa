@@ -306,6 +306,30 @@ const D = {
     { id:'dulce', n:'Doceria La Piñata', de:'Lupita', cara:'#ef2b83', hora:[10,19], pieza:'patito', cant:20, tope:34, paga:0, muestra:['patito','llavero','calavera'], dolor:'vender algo que a loja da frente não tenha', abre:[['O que as crianças pedem que você não tem?',22,'Brinquedinhos que não sejam os mesmos de sempre.'],['Me deixa vender aqui dentro?',-6,'Não, meu bem, aqui quem vende sou eu.'],['Tem interesse em comprar no atacado?',8,'Depende do quê e por quanto.']], preg:[['Quantos levaria para testar?','Uns 20, e se venderem peço mais.','cant'],['Por quanto venderia?','Por 55, então para mim no máximo 33.','tope'],['Qual bichinho agrada mais?','O patinho, sempre o patinho.','pieza']], bien:'Venderam num fim de semana. Tem mais?' },
     { id:'esc', n:'Colégio Benito Juárez', de:'Diretor Salas', cara:'#1fa35c', hora:[8,13], pieza:'logo', cant:90, tope:22, paga:15, muestra:['llavero','robot'], dolor:'uma lembrança de formatura', abre:[['Já tem a lembrança de formatura deste ano?',22,'Ainda não, e os pais já estão perguntando.'],['Quero dar uma aula de 3D.',4,'Parece bom, mas agora não há orçamento.'],['Vendo um pouco de tudo.',-8,'Aqui dentro não se pode vender.']], preg:[['Quantos alunos se formam?','Noventa.','cant'],['Quanto os pais contribuem?','Uns 22 pesos por criança.','tope'],['Quando pagariam?','Quinze dias depois da entrega.','paga']], bien:'Teve pai que chorou. Já conto com você para o ano que vem.' },
   ],
+  // ---- lo que es de aquí, explicado para quien juega desde otro país. Todo lo local va junto, por si hay otra ciudad ----
+  pais:{
+    dinero:'O dinheiro do jogo são pesos mexicanos. $100 são uns 5 ou 6 dólares, e uma refeição simples na rua custa entre $50 e $100.',
+    voces:{ // salen una sola vez, el primer día que aparecen, y se quedan en la lista de palabras
+      tianguis:['Feira', 'No México se chama tianguis: um mercado montado na rua em certos dias da semana. Cada um paga pelo seu lugar, monta a barraca e desmonta à tarde.'],
+      bazar:['Bazar', 'Um mercado menor e mais caprichado, onde designers e artesãos vendem o que fazem.'],
+      iman:['Axolote', 'Um bichinho de água com brânquias que parecem penas. Vive nos canais de Xochimilco, na Cidade do México, e as pessoas têm muito carinho por ele.'],
+      alebrije:['Alebrije', 'Um animal fantástico de cores bem vivas, mistura de vários. É um artesanato mexicano, de papel machê ou madeira.'],
+      pinata:['Pinhata de sete pontas', 'Uma estrela colorida cheia de doces, que se pendura e se quebra com um pau nas festas de dezembro.'],
+      calavera:['Caveira', 'No Dia dos Mortos ela não dá medo: é um enfeite alegre para lembrar quem já se foi.'],
+      escuela:['Quermesse', 'Uma festa da escola com jogos, comida e barracas, para juntar dinheiro.'],
+      silla:['Restaurante', 'No México se chama fonda: um restaurante pequeno e barato, de comida caseira.'],
+    },
+    comida:['Um tamal é massa de milho recheada e cozida no vapor. O sanduíche é a torta mexicana, grande e de pão branco.', 'O milho cozido vem na espiga, com creme, queijo e pimenta. O guisado é o recheio do taco, feito na hora.', 'O atole é uma bebida quente e grossa de milho. A quesadilha é uma tortilha dobrada, quase sempre com queijo.'],
+    fechas:{
+      patrias:'O México comemora sua independência na noite de 15 de setembro, com bandeiras, música e comida.',
+      muertos:'Nos dias 1 e 2 de novembro, as famílias montam um altar com flores, comida e fotos para receber seus mortos. É uma festa, não um dia triste.',
+      reyes:'Na noite de 5 de janeiro, os Reis Magos trazem brinquedos para as crianças.',
+      cuesta:'No México, janeiro é chamado de “a ladeira de janeiro”, porque já se gastou tudo nas festas.',
+      nino:'No México, as crianças são festejadas em 30 de abril, em casa e na escola.',
+      madres:'No México é sempre em 10 de maio, seja qual for o dia da semana.',
+    },
+  },
+
   // ---- palabras del oficio, para quien nunca ha impreso ----
   palabras:[
     ['Filamento','O plástico em fio que a impressora usa. Vem em rolos e se vende por quilo.'],

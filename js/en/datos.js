@@ -306,6 +306,30 @@ const D = {
     { id:'dulce', n:'La Piñata Candy Store', de:'Lupita', cara:'#ef2b83', hora:[10,19], pieza:'patito', cant:20, tope:34, paga:0, muestra:['patito','llavero','calavera'], dolor:'selling something the shop across the street doesn\'t have', abre:[['What do kids ask for that you don\'t have?',22,'Little toys that aren\'t the same as always.'],['Would you let me sell in here?',-6,'No, sweetie, I\'m the one who sells here.'],['Are you interested in buying in bulk?',8,'Depends on what and how much.']], preg:[['How many would you take to try?','About 20, and if they sell I\'ll order more.','cant'],['How much would you sell them for?','55, so 33 at most for me.','tope'],['Which animal do they like most?','The duck, always the duck.','pieza']], bien:'They sold out in a weekend. Got more?' },
     { id:'esc', n:'Benito Juárez School', de:'Principal Salas', cara:'#1fa35c', hora:[8,13], pieza:'logo', cant:90, tope:22, paga:15, muestra:['llavero','robot'], dolor:'a graduation keepsake', abre:[['Do you have this year\'s graduation keepsake yet?',22,'Not yet, and parents are already asking.'],['I\'d like to teach a 3D class.',4,'Sounds good, but there\'s no budget right now.'],['I sell a bit of everything.',-8,'Selling isn\'t allowed in here.']], preg:[['How many students are graduating?','Ninety.','cant'],['How much do parents chip in?','About 22 pesos per child.','tope'],['When would you pay?','Fifteen days after delivery.','paga']], bien:'Some parents cried. I\'m counting on you for next year.' },
   ],
+  // ---- lo que es de aquí, explicado para quien juega desde otro país. Todo lo local va junto, por si hay otra ciudad ----
+  pais:{
+    dinero:'Money in this game is Mexican pesos. $100 is about 5 or 6 US dollars, and a simple street meal costs between $50 and $100.',
+    voces:{ // salen una sola vez, el primer día que aparecen, y se quedan en la lista de palabras
+      tianguis:['Street market', 'A market set up in the street on certain days of the week. In Mexico it\'s called a tianguis. Everyone pays for their spot, sets up their stall and packs it away in the afternoon.'],
+      bazar:['Bazaar', 'A smaller, more curated market where designers and craftspeople sell what they make.'],
+      iman:['Axolotl', 'A little water animal with feathery gills. It lives in the canals of Xochimilco, in Mexico City, and people are very fond of it.'],
+      alebrije:['Alebrije', 'A fantastic animal in very bright colors, a mix of several. It\'s a Mexican craft made of papier-mâché or wood.'],
+      pinata:['Seven-point piñata', 'A colorful star full of candy that is hung up and broken with a stick at December parties.'],
+      calavera:['Skull', 'On the Day of the Dead it isn\'t scary: it\'s a cheerful decoration to remember those who are gone.'],
+      escuela:['School fair', 'In Mexico it\'s called a kermés: a school party with games, food and stalls to raise money.'],
+      silla:['Diner', 'In Mexico it\'s called a fonda: a small, cheap restaurant with home-style food.'],
+    },
+    comida:['A tamal is filled corn dough, steamed. A torta is a big sandwich on white bread.', 'Corn on the cob comes with cream, cheese and chili. Guisado is the taco\'s filling, freshly cooked.', 'Atole is a hot, thick corn drink. A quesadilla is a folded tortilla, almost always with cheese.'],
+    fechas:{
+      patrias:'Mexico celebrates its independence on the night of September 15, with flags, music and food.',
+      muertos:'On November 1 and 2, families set up an altar with flowers, food and photos to welcome their dead. It\'s a celebration, not a sad day.',
+      reyes:'On the night of January 5, the Three Wise Men bring toys to the children.',
+      cuesta:'In Mexico, January is called “the January slope”, because everything was already spent on the holidays.',
+      nino:'In Mexico, children are celebrated on April 30, at home and at school.',
+      madres:'In Mexico it\'s always May 10, whatever day of the week it falls on.',
+    },
+  },
+
   // ---- palabras del oficio, para quien nunca ha impreso ----
   palabras:[
     ['Filament','The plastic thread the printer uses. It comes in rolls and is sold by the kilo.'],

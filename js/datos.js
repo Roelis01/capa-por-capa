@@ -306,6 +306,30 @@ const D = {
     { id:'dulce', n:'Dulcería La Piñata', de:'Lupita', cara:'#ef2b83', hora:[10,19], pieza:'patito', cant:20, tope:34, paga:0, muestra:['patito','llavero','calavera'], dolor:'vender algo que no tenga la de enfrente', abre:[['¿Qué le piden los niños que no tenga?',22,'Juguetitos que no sean los mismos de siempre.'],['¿Me deja vender aquí adentro?',-6,'No, mi vida, aquí vendo yo.'],['¿Le interesa comprar por mayoreo?',8,'Depende de qué y a cuánto.']], preg:[['¿Cuántos se llevaría para probar?','Unos 20, y si se venden pido más.','cant'],['¿En cuánto los vendería?','En 55, así que a mí a 33 como mucho.','tope'],['¿Qué animalito gusta más?','El patito, siempre el patito.','pieza']], bien:'Se vendieron en un fin de semana. ¿Tienes más?' },
     { id:'esc', n:'Colegio Benito Juárez', de:'Director Salas', cara:'#1fa35c', hora:[8,13], pieza:'logo', cant:90, tope:22, paga:15, muestra:['llavero','robot'], dolor:'un recuerdo de graduación', abre:[['¿Ya tiene el recuerdo de graduación de este año?',22,'Todavía no, y los papás ya están preguntando.'],['Quiero dar una clase de 3D.',4,'Suena bien, pero ahorita no hay presupuesto.'],['Vendo de todo un poco.',-8,'Aquí no se puede vender adentro.']], preg:[['¿Cuántos alumnos salen?','Noventa.','cant'],['¿Cuánto aportan los papás?','Unos 22 pesos por niño.','tope'],['¿Cuándo pagarían?','Quince días después de la entrega.','paga']], bien:'Hubo papás que lloraron. Ya cuento contigo para el otro año.' },
   ],
+  // ---- lo que es de aquí, explicado para quien juega desde otro país. Todo lo local va junto, por si hay otra ciudad ----
+  pais:{
+    dinero:'El dinero del juego son pesos mexicanos. $100 son unos 5 o 6 dólares, y una comida sencilla en la calle cuesta entre $50 y $100.',
+    voces:{ // salen una sola vez, el primer día que aparecen, y se quedan en la lista de palabras
+      tianguis:['Tianguis', 'Un mercado que se pone en la calle ciertos días de la semana. Cada quien paga por su lugar, arma su puesto y lo quita en la tarde.'],
+      bazar:['Bazar', 'Un mercado más pequeño y cuidado, donde diseñadores y artesanos venden lo que hacen.'],
+      iman:['Ajolote', 'Un animalito de agua con branquias como plumas. Vive en los canales de Xochimilco, en la Ciudad de México, y la gente le tiene mucho cariño.'],
+      alebrije:['Alebrije', 'Un animal fantástico de colores muy vivos, mezcla de varios. Es una artesanía mexicana, de cartón o de madera.'],
+      pinata:['Piñata de siete picos', 'Una estrella de colores llena de dulces, que se cuelga y se rompe con un palo en las fiestas de diciembre.'],
+      calavera:['Calavera', 'En Día de Muertos no da miedo: es un adorno alegre para recordar a los que ya no están.'],
+      escuela:['Kermés', 'Una fiesta de la escuela con juegos, comida y puestos, para juntar dinero.'],
+      silla:['Fonda', 'Un restaurante chiquito y barato, de comida casera.'],
+    },
+    comida:['Un tamal es masa de maíz rellena y cocida al vapor. Una torta es un sándwich grande en pan blanco.', 'Un elote es una mazorca de maíz con crema, queso y chile. El guisado es el relleno del taco, recién cocinado.', 'El atole es una bebida caliente y espesa de maíz. La quesadilla es una tortilla doblada, casi siempre con queso.'],
+    fechas:{
+      patrias:'México celebra su independencia la noche del 15 de septiembre, con banderas, música y comida.',
+      muertos:'El 1 y 2 de noviembre las familias ponen un altar con flores, comida y fotos para recibir a sus muertos. Es una fiesta, no un día triste.',
+      reyes:'La noche del 5 de enero, los Reyes Magos les traen juguetes a los niños.',
+      cuesta:'Así se le dice en México a enero, cuando ya se gastó todo en las fiestas.',
+      nino:'En México, el 30 de abril se festeja a los niños en la casa y en la escuela.',
+      madres:'En México siempre es el 10 de mayo, caiga en el día que caiga.',
+    },
+  },
+
   // ---- palabras del oficio, para quien nunca ha impreso ----
   palabras:[
     ['Filamento','El plástico en hilo que usa la impresora. Viene en rollos y se vende por kilo.'],
